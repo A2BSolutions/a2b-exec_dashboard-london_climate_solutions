@@ -1,5 +1,6 @@
 /**
- * London Climate Solutions — GHL data for the executive report.
+ * London Climate Solutions — CRM data for the executive report: GHL for leads,
+ * ServiceM8 for quotes, jobs won and revenue (lib/lcs-config.js REVENUE_SOURCE).
  * GET /api/lcs-ghl?client=<token>&start=YYYY-MM-DD&end=YYYY-MM-DD   (end inclusive, UK days)
  *
  * Pulls every opportunity in LCS's GHL sub-account (all pipelines, all
@@ -13,17 +14,22 @@
  *              dates, offer, channel, tags — the tool for tying the report out
  *              against GHL's own Opportunities view, card by card
  *   &debug=1   fetch counts (asserts fetched == API total), cache, exclusions,
- *              and EVERY pipeline + stage with its id and current mapping
+ *              and EVERY pipeline + stage with its id and current mapping;
+ *              ServiceM8 counts by status, category and link (no contact data)
  *   &fresh=1   bypass the 5-minute cache
  *
  * Env vars (Vercel): GHL_PIT (read-only Private Integration Token),
- * GHL_LOCATION_ID, CLIENT_TOKENS (comma-separated allow-list).
- * Read-only: GET requests to GHL only, nothing is ever written back.
+ * GHL_LOCATION_ID, CLIENT_TOKENS (comma-separated allow-list),
+ * SERVICEM8_API_KEY (LCS's ServiceM8 API key). Without the ServiceM8 key the
+ * payload says revenueConnected:false and the page shows NOT CONNECTED.
+ * Read-only: GET requests to GHL and ServiceM8 only, nothing is written back.
  */
 
 'use strict';
 
 const core = require('../lib/lcs-core');
+const sm8 = require('../lib/lcs-sm8');
+const CFG = require('../lib/lcs-config');
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -59,10 +65,24 @@ module.exports = async (req, res) => {
   }
 
   const t0 = Date.now();
+  const fresh = q.fresh === '1';
+  const sm8Key = process.env.SERVICEM8_API_KEY;
+  const wantSm8 = CFG.REVENUE_SOURCE === 'servicem8';
   try {
-    const data = await core.fetchAll(pit, locationId, { fresh: q.fresh === '1' });
+    const [data, sm8Res] = await Promise.all([
+      core.fetchAll(pit, locationId, { fresh }),
+      wantSm8 && sm8Key
+        ? sm8.fetchAll(sm8Key, CFG.HISTORY_START, { fresh }).then((d) => ({ d }), (e) => ({ e: String((e && e.message) || e) }))
+        : Promise.resolve(null),
+    ]);
     const { records, excluded, otherPipeline } = core.normalise(data.raw, data.pipelines);
-    const payload = core.buildPayload(records, q.start, q.end, { recon: q.recon === '1' });
+    let sm8State = null;
+    if (wantSm8) {
+      if (!sm8Key) sm8State = { configured: false, ok: false };
+      else if (sm8Res.e) sm8State = { configured: true, ok: false, error: sm8Res.e };
+      else sm8State = { configured: true, ok: true, ...core.attachServiceM8(records, sm8Res.d) };
+    }
+    const payload = core.buildPayload(records, q.start, q.end, { recon: q.recon === '1', sm8: sm8State });
     payload.generatedAt = new Date().toISOString();
     if (q.debug === '1') {
       payload.debug = {
@@ -74,6 +94,26 @@ module.exports = async (req, res) => {
         board: core.describeBoard(data.pipelines),
         elapsedMs: Date.now() - t0,
       };
+      if (sm8State && sm8State.ok) {
+        const jobs = sm8State.jobs;
+        const tally = (f) => jobs.reduce((o, j) => { const k = f(j) || '(blank)'; o[k] = (o[k] || 0) + 1; return o; }, {});
+        payload.debug.servicem8 = {
+          ...sm8Res.d.meta,
+          cacheHit: !!sm8Res.d.cacheHit,
+          deletedJobsExcluded: sm8State.deleted,
+          activeJobs: jobs.length,
+          byStatus: tally((j) => j.status),
+          byCategory: tally((j) => j.category),
+          byLink: tally((j) => j.bucket),
+          matchedBy: tally((j) => j.matchedBy),
+          ambiguous: jobs.filter((j) => j.ambiguous).length,
+          leadsWithEmail: records.filter((r) => r._email).length,
+          leadsWithPhone: records.filter((r) => r._phone).length,
+          leads: records.length,
+        };
+      } else if (sm8State) {
+        payload.debug.servicem8 = sm8State;
+      }
     }
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.status(200).json(payload);

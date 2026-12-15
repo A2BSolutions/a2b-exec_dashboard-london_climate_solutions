@@ -15,6 +15,7 @@
   If GHL can't be reached the page shows clearly-labelled demo numbers under a
   banner. It never mixes demo numbers into live ones silently.
 -->
+<link rel="icon" href="assets/lcs-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -39,6 +40,8 @@
     display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px 0;margin-bottom:18px;
     border-bottom:3px solid var(--copper);box-shadow:0 0 0 100vmax var(--rule-dark);clip-path:inset(0 -100vmax)}
   .sb-brand{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase;line-height:1;white-space:nowrap}
+  .sb-logo{height:30px;width:auto;display:block}
+  .tb-logo{height:56px;width:auto;display:block;margin-bottom:10px}
   .sb-doc{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:#E0956B;white-space:nowrap}
   .sb-rule{width:1px;height:22px;background:#3A4552}
   .sb-period{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#B9C1CA;white-space:nowrap}
@@ -236,7 +239,7 @@ var LAUNCH_TEXT = '4 Dec 2026';
 // Never borrow another client's figure.
 var AGENCY_FEE_MONTHLY = null;
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-var GROUP_LABEL = {new:'New lead',contacting:'Contacting',survey:'Survey booked',quoted:'Quoted',won:'Won',lost:'Lost',unmapped:'Unmapped'};
+var GROUP_LABEL = {new:'New',contacting:'Contacted',survey:'Qualified',quoted:'Quoted',won:'Won',lost:'Lost',unmapped:'Unmapped'};
 
 function ukDayStr(d){return new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d||new Date());}
 function dayUTC(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null;}
@@ -428,8 +431,9 @@ function metricsFrom(g,ad){
     // referrals have no ad spend and would flatter cost per lead and CPA.
     paidLeads:paidLeads, paidWon:paidWon, paidRevenue:paidRevenue, spend:spend,
     cpl:(spend!==null&&paidLeads>0)?spend/paidLeads:null,
-    costWon:(spend!==null&&paidWon>0)?spend/paidWon:null,
-    roas:(spend!==null&&spend>0)?paidRevenue/spend:null,
+    costWon:(g.revenueConnected!==false&&spend!==null&&paidWon>0)?spend/paidWon:null,
+    roas:(g.revenueConnected!==false&&spend!==null&&spend>0)?paidRevenue/spend:null,
+    revOn:g.revenueConnected!==false,
   };
 }
 // Close-rate bands (lead → won, same cohort).
@@ -447,10 +451,10 @@ function buildStory(C,P,ctx){
   var mode=rangeMode(ctx.rangeKey), headline='', body='';
   var cplTxt=C.cpl!==null?' at '+gbp2(C.cpl)+' a paid lead':'';
   var leadsTxt=C.leads?plural(C.leads,'lead')+' came in'+cplTxt+'.':'No leads came in.';
-  var wonTxt=C.won?'<b>'+gbp(C.revenue)+'</b> won across '+plural(C.won,'job'):'No jobs won yet';
-  var quotes=C.quotesOpen>0?' <b>'+plural(C.quotesOpen,'quote')+' worth '+gbp(C.quotesOpenValue)+'</b> '+(C.quotesOpen===1?'is':'are')+' waiting on a decision.':' No quotes are waiting on a decision.';
+  var wonTxt=!C.revOn?'Revenue isn’t connected yet (ServiceM8)':C.won?'<b>'+gbp(C.revenue)+'</b> won across '+plural(C.won,'job'):'No jobs won yet';
+  var quotes=!C.revOn?'':C.quotesOpen>0?' <b>'+plural(C.quotesOpen,'quote')+' worth '+gbp(C.quotesOpenValue)+'</b> '+(C.quotesOpen===1?'is':'are')+' waiting on a decision.':' No quotes are waiting on a decision.';
   var capNote=ctx.capped?' <span class="muted">This covers '+plural(ctx.nDays,'day')+': the report starts at launch on '+LAUNCH_TEXT+'.</span>':'';
-  if(ctx.preLaunch){headline=ctx.label;body='This period ends before the campaigns went live on <b>'+LAUNCH_TEXT+'</b>, so there is nothing to compare. '+(C.leads||C.won?'GHL holds '+plural(C.leads,'card')+' created in it and '+plural(C.won,'job')+' won in it; they pre-date A2B’s funnels.':'GHL holds no leads or wins for it, which is correct.')+' Pick <b>Month to date</b> or <b>Since launch</b>.';}
+  if(ctx.preLaunch){headline=ctx.label;body='This period ends before A2B’s funnels went live on <b>'+LAUNCH_TEXT+'</b>, so it isn’t part of A2B’s results and has nothing to compare against. '+(C.leads?'The '+plural(C.leads,'card')+' below were already in LCS’s GHL from earlier enquiries; they are shown as GHL has them, not as A2B leads.':'GHL holds no cards created in it.')+' Pick <b>Month to date</b> or <b>Since launch</b> for A2B’s results.';}
   else if(mode==='weekSoFar'){headline='This week so far';body=plural(ctx.daysElapsed,'day')+' into the week: '+wonTxt+'. '+leadsTxt+quotes;}
   else if(mode==='rollingShort'){headline='Last '+ctx.labelDays+' days';body=wonTxt+deltaClause(C.revenue,P&&P.revenue,'the '+ctx.nDays+' days before',gbp)+'. '+leadsTxt+quotes;}
   else if(mode==='rolling'){headline='Rolling '+ctx.labelDays+'-day view';body=wonTxt+deltaClause(C.revenue,P&&P.revenue,'the '+ctx.nDays+' days before',gbp)+'. '+leadsTxt+(C.leads?' <b>'+C.closeRate.toFixed(1)+'%</b> of them are won so far.':'')+quotes;}
@@ -463,14 +467,16 @@ function buildStory(C,P,ctx){
   else if(mode==='lastMonth'){headline=ctx.monthName+', final';body=ctx.monthName+' closed with '+(C.won?'<b>'+gbp(C.revenue)+'</b> won across '+plural(C.won,'job'):'no jobs won')+deltaClause(C.revenue,P&&P.revenue,ctx.prevMonthName,gbp)+'. '+leadsTxt+(C.leads?' '+C.closeRate.toFixed(1)+'% of them are won so far.':'')+(C.won?' Average won job '+gbp(C.avgJob)+'.':'');}
   else if(mode==='ytd'||mode==='alltime'){headline=mode==='ytd'?ctx.year+', year to date':'Since launch';body=wonTxt+' from '+plural(C.leads,'lead')+(C.spend!==null?' and '+gbp(C.spend)+' of ad spend':'')+(C.roas!==null&&C.paidWon?', a <b>'+fmtX(C.roas)+'</b> return on paid leads':'')+'.'+(C.won?' Average won job '+gbp(C.avgJob)+'.':'')+quotes;}
   else{headline='Selected period';body=wonTxt+'. '+leadsTxt+quotes;}
+  // ServiceM8 missing: say so once, plainly, and report only what is live.
+  if(!C.revOn&&!ctx.preLaunch)body=leadsTxt+' Quotes, jobs won and revenue come from ServiceM8, which isn’t connected yet, so they aren’t shown.';
   if(!ctx.preLaunch)body+=capNote;
   // Verdict stamp. One job or one lead is not a trend: revenue only counts as
   // down on a real base (3+ jobs before) and a real drop (25%+); close rate
   // only counts on ranges long enough for leads to close.
   var long=ctx.nDays>=28;
-  var revDown=!!(P&&P.won>=3&&C.revenue<P.revenue*0.75);
-  var lowClose=long&&C.leads>=10&&C.closeRate<5;
-  var noWins=long&&C.won===0&&C.leads>=10;
+  var revDown=!!(C.revOn&&P&&P.won>=3&&C.revenue<P.revenue*0.75);
+  var lowClose=C.revOn&&long&&C.leads>=10&&C.closeRate<5;
+  var noWins=C.revOn&&long&&C.won===0&&C.leads>=10;
   var noLeads=ctx.nDays>=7&&C.leads===0;
   var stamp='On track',cls='good';
   if(revDown||lowClose||noLeads){stamp='Watch';cls='warn';}
@@ -500,11 +506,18 @@ function groupChip(g,label){var c={won:'won',quoted:'quote',survey:'survey',cont
 // Won-date basis: the won rule's own date (or a Won Date field) is the normal
 // case and shows nothing; any fallback is marked on the row.
 var WON_RULE_NOW='status';
+// Revenue source. LCS: ServiceM8 jobs linked to the GHL lead. REV_ON is false
+// while ServiceM8 isn't connected: every revenue figure then reads NOT
+// CONNECTED, never £0.
+var REV_ON=true, REV_SM8=true, REV_BASIS='sold', REV_ERR='';
+function revOffChip(){return '<span class="srcchip off" title="'+esc(revOffWhy())+'">NOT CONNECTED</span>';}
+function revOffWhy(){return REV_ERR?'ServiceM8 didn’t answer: '+REV_ERR:'ServiceM8 isn’t connected yet. Quotes, jobs won and revenue live in ServiceM8, so they show once it is.';}
+function revDef(){return REV_BASIS==='completed'?'the invoice total of each ServiceM8 job marked Completed, dated by its completion date':'the job total of each ServiceM8 job that became a Work Order (quote accepted) or was Completed, dated by its work order date';}
 function basisNote(b){
   var primary=WON_RULE_NOW==='status'?'status set to won':'entered won stage';
-  if(!b||b==='Won Date field'||b===primary)return'';
+  if(!b||b==='Won Date field'||b===primary||b==='work order date'||b==='completion date')return'';
   var lbl={'status set to won':'marked won','entered won stage':'moved to won','last stage change':'last stage move','last update':'last update'}[b]||b;
-  return '<span class="basis" title="No won time on this card, so the date comes from its '+esc(lbl)+'">'+esc(lbl)+'</span>';
+  return '<span class="basis" title="No won date on this record, so the date comes from its '+esc(lbl)+'">'+esc(lbl)+'</span>';
 }
 function toggleCat(i){
   var d=document.getElementById('cd-'+i),c=document.getElementById('ch-'+i);
@@ -529,15 +542,16 @@ function downloadCSV(){
   L.push(['London Climate Solutions — Performance Report'+(X.demo?' (DEMO DATA)':'')]);
   L.push(['Period',X.period]);
   L.push(['Generated',X.generated]);
-  L.push(['Revenue won = GHL opportunity value of jobs '+(WON_RULE_NOW==='status'?'marked Won (status)':'in a won stage')+', dated by the day they were won. It is the agreed job price, not cash received.']);
+  if(!REV_ON){L.push(['Revenue not connected: '+revOffWhy()]);}
+  else L.push([REV_SM8?'Revenue won = '+revDef()+', for jobs linked to an A2B lead in GHL. It is the agreed price, not cash received.':'Revenue won = GHL opportunity value of jobs '+(WON_RULE_NOW==='status'?'marked Won (status)':'in a won stage')+', dated by the day they were won. It is the agreed job price, not cash received.']);
   L.push([]);
   L.push(['REVENUE WON BY OFFER']);
   L.push(['Offer','Jobs won','Revenue won (GBP)']);
   X.byCat.forEach(function(r){L.push([r.category,r.completed,r.revenue.toFixed(2)]);});
   L.push([]);
   L.push([X.title.toUpperCase()]);
-  L.push(['Customer','GHL opportunity ID','Offer','Stage','Pipeline','Won date','Date taken from','Value (GBP)']);
-  X.rows.forEach(function(r){L.push([r.name,r.jobId,r.category,r.stage,r.pipeline,r.completed,r.basis,r.value.toFixed(2)]);});
+  L.push(['Customer',REV_SM8?'ServiceM8 job':'GHL opportunity ID','Offer',REV_SM8?'Job status':'Stage','Pipeline','Won date','Date taken from','Value (GBP)']);
+  X.rows.forEach(function(r){L.push([r.name,r.jobId,r.category,REV_SM8?r.status:r.stage,r.pipeline,r.completed,r.basis,r.value.toFixed(2)]);});
   L.push(['TOTAL','','','','','','',X.total.toFixed(2)]);
   var csv='﻿'+L.map(function(row){return row.map(csvEsc).join(',');}).join('\r\n');
   var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
@@ -560,27 +574,31 @@ function renderReport(M){
 
   /* ---- 1.0 headline ---- */
   var kpi=[
-    {k:'Revenue won',v:gbp(C.revenue),d:delHtml(C.revenue,P&&P.revenue,gbp),click:'wonSection'},
-    {k:'Jobs won',v:fmtInt(C.won),d:delHtml(C.won,P&&P.won)},
-    {k:'Quoted & waiting',v:gbp(C.quotesOpenValue),d:'<span class="flat">'+plural(C.quotesOpen,'quote')+' out</span>'},
-    {k:'Leads in',v:fmtInt(C.leads),d:P?delHtml(C.leads,P.leads):(C.leads?'<span class="'+rateClassFor(C.closeRate,M.ctx.nDays)+'">'+C.closeRate.toFixed(1)+'% won so far</span>':'<span class="flat">none in this period</span>')},
-    {k:'Return on ad spend',v:dash(C.roas,fmtX),d:noAds?'<span class="flat">ad spend not connected</span>':(P&&P.roas!==null&&C.roas!==null?delHtml(C.roas,P.roas,fmtX):'<span class="flat">paid-lead revenue ÷ spend</span>')},
+    {k:'Revenue won',v:C.revOn?gbp(C.revenue):'—',d:C.revOn?delHtml(C.revenue,P&&P.revenue,gbp):revOffChip(),click:C.revOn?'wonSection':''},
+    {k:'Jobs won',v:C.revOn?fmtInt(C.won):'—',d:C.revOn?delHtml(C.won,P&&P.won):revOffChip()},
+    {k:'Quoted & waiting',v:C.revOn?gbp(C.quotesOpenValue):'—',d:C.revOn?'<span class="flat">'+plural(C.quotesOpen,'quote')+' out</span>':revOffChip()},
+    {k:'Leads in',v:fmtInt(C.leads),d:P?delHtml(C.leads,P.leads):(C.leads&&C.revOn?'<span class="'+rateClassFor(C.closeRate,M.ctx.nDays)+'">'+C.closeRate.toFixed(1)+'% won so far</span>':'<span class="flat">'+(C.leads?fmtInt(C.paidLeads)+' from Meta + Google':'none in this period')+'</span>')},
+    {k:'Return on ad spend',v:dash(C.roas,fmtX),d:!C.revOn?revOffChip():noAds?'<span class="flat">ad spend not connected</span>':(P&&P.roas!==null&&C.roas!==null?delHtml(C.roas,P.roas,fmtX):'<span class="flat">paid-lead revenue ÷ spend</span>')},
   ];
 
   /* ---- 2.0 actions ---- */
-  var acts=[], OWN_SALES='Qerim · GHL', OWN_OFFICE='LCS office · GHL';
+  var acts=[], OWN_SALES='Qerim · GHL', OWN_OFFICE='LCS office · GHL', OWN_SM8=REV_SM8?'Qerim · ServiceM8':OWN_SALES;
+  var awaitingQuote=Math.max(0,C.survey-(hy.qualifiedWithoutJob||0)); // in ServiceM8, no quote sent
   var unm=hy.unmappedStages||[], tests=hy.possibleTestCards||[], unkTags=hy.unknownOfferTags||[];
+  if(!C.revOn&&!M.demo)acts.push({w:0,sev:'sev-high',h:'Connect ServiceM8 to the report',p:'Quotes, jobs won and revenue live in ServiceM8. Until A2B has a read-only ServiceM8 API key, those figures show as <span class="fig">NOT CONNECTED</span> rather than £0.'+(REV_ERR?' Last attempt failed: '+esc(REV_ERR)+'.':''),own:'LCS office + A2B'});
   if(unm.length)acts.push({w:0,sev:'sev-high',h:'Map '+plural(unm.length,'GHL stage')+' in the report',p:'Cards in <span class="fig">'+esc(unm.slice(0,3).join('; '))+(unm.length>3?' …':'')+'</span> show as Unmapped until A2B maps the stage by its GHL ID.',own:'A2B'});
-  if(hy.wonZeroValue>0)acts.push({w:1,sev:'sev-high',h:'Add a value to '+plural(hy.wonZeroValue,'won job'),p:'Marked won in GHL with <span class="fig">£0</span> on the card, so revenue is understated until the value is filled in.',own:OWN_SALES});
-  if(C.quotesOpen>0)acts.push({w:2,sev:'sev-high',h:'Chase '+plural(C.quotesOpen,'open quote'),p:'<span class="fig">'+gbp(C.quotesOpenValue)+'</span> quoted with no decision yet. At this ticket size one decision moves the month: call before the customer goes elsewhere.',own:OWN_SALES});
-  if(hy.quotedZeroValue>0)acts.push({w:3,sev:'sev-med',h:'Put the price on '+plural(hy.quotedZeroValue,'quoted card'),p:'Quoted in GHL but <span class="fig">£0</span> on the card, so “Quoted &amp; waiting” is understated.',own:OWN_SALES});
-  if(C.newCount>0)acts.push({w:4,sev:C.newCount>5?'sev-high':'sev-med',h:'Contact '+plural(C.newCount,'new lead'),p:'Still in New Lead with no contact logged. Speed to first call drives the close rate.',own:OWN_OFFICE});
-  if(C.survey>0)acts.push({w:5,sev:'sev-med',h:'Quote '+plural(C.survey,'booked survey','booked surveys'),p:'Survey booked but no quote yet. Offer 1 promises a written fixed price within 2 days of the survey.',own:OWN_SALES});
-  if(C.contacting>0)acts.push({w:6,sev:'sev-med',h:'Move '+plural(C.contacting,'contacted lead')+' on',p:'Sitting in a contacting stage. Book a survey or close them out so the board stays honest.',own:OWN_OFFICE});
+  if(hy.wonZeroValue>0)acts.push({w:1,sev:'sev-high',h:'Add a value to '+plural(hy.wonZeroValue,'won job'),p:REV_SM8?'Won in ServiceM8 with a <span class="fig">£0</span> job total, so revenue is understated until the price is on the job.':'Marked won in GHL with <span class="fig">£0</span> on the card, so revenue is understated until the value is filled in.',own:OWN_SM8});
+  if(hy.qualifiedWithoutJob>0)acts.push({w:3,sev:'sev-med',h:'Find '+plural(hy.qualifiedWithoutJob,'qualified lead')+' in ServiceM8',p:'Qualified in GHL, but no ServiceM8 job has the same email or phone. Put the GHL email or mobile on the ServiceM8 job so the job, and its revenue, link back to the ad that found it.',own:OWN_OFFICE});
+  if(hy.ghlWonWithoutJob>0)acts.push({w:9,sev:'sev-low',h:'Check '+plural(hy.ghlWonWithoutJob,'card')+' marked Won in GHL',p:'Won in GHL but no ServiceM8 job found, so the report counts them as quoted, not won. Revenue comes from ServiceM8.',own:OWN_OFFICE});
+  if(C.revOn&&C.quotesOpen>0)acts.push({w:2,sev:'sev-high',h:'Chase '+plural(C.quotesOpen,'open quote'),p:'<span class="fig">'+gbp(C.quotesOpenValue)+'</span> quoted with no decision yet. At this ticket size one decision moves the month: call before the customer goes elsewhere.',own:OWN_SM8});
+  if(hy.quotedZeroValue>0)acts.push({w:3,sev:'sev-med',h:'Put the price on '+plural(hy.quotedZeroValue,REV_SM8?'quote':'quoted card'),p:REV_SM8?'Quote sent in ServiceM8 but the job total is <span class="fig">£0</span>, so “Quoted &amp; waiting” is understated.':'Quoted in GHL but <span class="fig">£0</span> on the card, so “Quoted &amp; waiting” is understated.',own:OWN_SM8});
+  if(C.newCount>0)acts.push({w:4,sev:C.newCount>5?'sev-high':'sev-med',h:'Contact '+plural(C.newCount,'new lead'),p:'Still in Enquiries with no contact logged. Speed to first call drives the close rate.',own:OWN_OFFICE});
+  if(awaitingQuote>0&&C.revOn)acts.push({w:5,sev:'sev-med',h:'Quote '+plural(awaitingQuote,'qualified lead'),p:'Qualified and in ServiceM8, but no quote sent yet. Offer 1 promises a written fixed price within 2 days of the survey.',own:OWN_SM8});
+  if(C.contacting>0)acts.push({w:6,sev:'sev-med',h:'Move '+plural(C.contacting,'contacted lead')+' on',p:'Sitting in Contacted. Qualify them into ServiceM8 or close them out so the board stays honest.',own:OWN_OFFICE});
   var worst=g.pipeline.rows.filter(function(r){return r.allLeads>=10&&[UNCAT,MULTIPLE,WEBSITE_LINE].indexOf(r.serviceLine)<0;}).sort(function(a,b){return a.closeRate-b.closeRate;})[0];
-  if(worst&&worst.closeRate<5&&M.ctx.nDays>=28)acts.push({w:7,sev:'sev-med',h:esc(worst.serviceLine)+': '+worst.closeRate.toFixed(1)+'% won',p:plural(worst.allLeads,'lead')+', '+worst.closedWon+' won so far. Check lead quality and follow-up on this offer before more spend goes behind it.',own:'Qerim + A2B · GHL + Ads'});
+  if(C.revOn&&worst&&worst.closeRate<5&&M.ctx.nDays>=28)acts.push({w:7,sev:'sev-med',h:esc(worst.serviceLine)+': '+worst.closeRate.toFixed(1)+'% won',p:plural(worst.allLeads,'lead')+', '+worst.closedWon+' won so far. Check lead quality and follow-up on this offer before more spend goes behind it.',own:'Qerim + A2B · GHL + Ads'});
   if(hy.uncategorised>0)acts.push({w:8,sev:'sev-low',h:'Give '+plural(hy.uncategorised,'lead')+' an offer tag',p:(unkTags.length?'New offer tag(s) the report doesn’t know yet: <span class="fig">'+esc(unkTags.map(function(t){return t.tag;}).join(', '))+'</span>. A2B adds a new offer as one line. ':'')+'Leads with no offer sit in Uncategorised, so per-offer cost and close rates miss them.',own:OWN_OFFICE+' + A2B'});
-  if(hy.statusStageMismatch>0)acts.push({w:9,sev:'sev-low',h:'Line up status and stage on '+plural(hy.statusStageMismatch,'card'),p:'The GHL status (Open / Won / Lost) disagrees with the stage the card sits in. The report goes by '+(WON_RULE_NOW==='status'?'status':'stage')+'; fixing the card makes GHL and the report agree.',own:OWN_OFFICE});
+  if(hy.statusStageMismatch>0&&!REV_SM8)acts.push({w:9,sev:'sev-low',h:'Line up status and stage on '+plural(hy.statusStageMismatch,'card'),p:'The GHL status (Open / Won / Lost) disagrees with the stage the card sits in. The report goes by '+(WON_RULE_NOW==='status'?'status':'stage')+'; fixing the card makes GHL and the report agree.',own:OWN_OFFICE});
   if(hy.placeholderValues>0)acts.push({w:10,sev:'sev-low',h:'Replace placeholder values on '+plural(hy.placeholderValues,'card'),p:'Valued under £100, which looks like a placeholder. Put the real quote or job price on the card.',own:OWN_SALES});
   if(tests.length)acts.push({w:11,sev:'sev-low',h:'Check '+plural(tests.length,'card')+' that look like tests',p:'Named like a test: <span class="fig">'+esc(tests.slice(0,3).map(function(t){return t.name;}).join(', '))+'</span>. Remove them in GHL, or ask A2B to leave them out of the report.',own:'A2B'});
   if(!acts.length)acts.push({w:99,sev:'sev-low',h:'Nothing urgent',p:'No open quotes, untouched leads or data gaps in this period. Keep the lead flow up.',own:'—'});
@@ -598,7 +616,7 @@ function renderReport(M){
     var has=r.customers&&r.customers.length;
     var row='<tr'+(has?' class="catrow" onclick="toggleCat('+i+')"':'')+'><td><span class="chev" id="ch-'+i+'">'+(has?'▸':'')+'</span>'+dot(offerColor(r.category))+esc(r.category)+'</td><td class="num-strong">'+r.completed+'</td><td>'+gbp2(r.revenue)+'</td></tr>';
     if(has){
-      var cust=r.customers.map(function(c){return '<div class="cust-row"><span class="cust-name">'+esc(c.name)+'</span><span class="cust-job">'+esc(c.stage)+' · '+esc(fmtDay(c.completed))+'</span><span class="cust-val">'+gbp2(c.value)+'</span></div>';}).join('');
+      var cust=r.customers.map(function(c){return '<div class="cust-row"><span class="cust-name">'+esc(c.name)+'</span><span class="cust-job">'+(REV_SM8?'Job '+esc(c.jobId)+' · '+esc(c.status||''):esc(c.stage))+' · '+esc(fmtDay(c.completed))+'</span><span class="cust-val">'+gbp2(c.value)+'</span></div>';}).join('');
       row+='<tr class="catdetail" id="cd-'+i+'" style="display:none"><td colspan="3"><div class="custlist">'+cust+'</div></td></tr>';
     }
     return row;
@@ -612,8 +630,8 @@ function renderReport(M){
   if(!g.pipeline.rows.length)pr='<tr><td colspan="9" class="muted" style="text-align:center;font-family:Inter">No leads in this period.</td></tr>';
   function convTile(label,num,den,a,b){var p=pc(num,den);return '<div class="kpi"><div class="k">'+label+'</div><div class="v">'+(p===null?'—':p.toFixed(1)+'%')+'</div><div class="d flat">'+fmtInt(num)+' '+a+' of '+fmtInt(den)+' '+b+'</div></div>';}
   var convHtml='<div class="convgrid">'
-    +convTile('Leads → reached survey',C.reachedSurvey,C.leads,'surveyed','leads')
-    +convTile('Survey → reached quote',C.reachedQuote,C.reachedSurvey,'quoted','surveyed')
+    +convTile('Leads → qualified',C.reachedSurvey,C.leads,'qualified','leads')
+    +convTile('Qualified → quoted',C.reachedQuote,C.reachedSurvey,'quoted','qualified')
     +convTile('Quote → won',C.cohortWon,C.reachedQuote,'won','quoted')
     +convTile('Leads → won overall',C.cohortWon,C.leads,'won','leads')
     +convTile('Leads lost',C.lost,C.leads,'lost','leads')
@@ -678,7 +696,7 @@ function renderReport(M){
 
   /* ---- 9.0 jobs won statement ---- */
   var wonList=[];
-  byCat.forEach(function(gr){(gr.customers||[]).forEach(function(c){wonList.push({name:c.name,jobId:c.jobId,completed:c.completed||'',basis:c.basis||'',stage:c.stage||'',pipeline:c.pipeline||'',category:gr.category,value:c.value});});});
+  byCat.forEach(function(gr){(gr.customers||[]).forEach(function(c){wonList.push({name:c.name,jobId:c.jobId,completed:c.completed||'',basis:c.basis||'',stage:REV_SM8?('Job '+c.jobId+' · '+(c.status||'')):(c.stage||''),status:c.status||'',pipeline:c.pipeline||'',category:gr.category,value:c.value});});});
   wonList.sort(function(a,b){return b.value-a.value;});
   var wonTotal=wonList.reduce(function(a,r){return a+r.value;},0), VIS=50;
   function wonRowHtml(r){return '<tr><td style="text-align:left;font-family:Inter">'+esc(r.name)+'</td><td style="font-family:Inter;font-size:12px">'+esc(r.category)+'</td><td style="font-family:Inter;font-size:12px">'+esc(r.stage)+'</td><td class="cust-job">'+esc(fmtDay(r.completed))+basisNote(r.basis)+'</td><td class="num-strong">'+gbp2(r.value)+'</td></tr>';}
@@ -705,20 +723,21 @@ function renderReport(M){
   var showEarly=M.ctx.early&&!M.ctx.preLaunch&&!M.demo;
   document.getElementById('page').innerHTML =
   '<div class="stickybar">'
-   +'<span class="sb-brand">London Climate Solutions</span><span class="sb-doc">Performance Report</span>'
+   +'<img class="sb-logo" src="assets/lcs-logo-white.png" alt="London Climate Solutions"><span class="sb-doc">Performance Report</span>'
    +'<span class="sb-rule"></span><span class="sb-period">'+M.periodText+'</span>'
    +'<div class="rangewrap"><label class="tb-k" for="rangeSelect">Period</label><select id="rangeSelect" class="range">'+M.options+'</select>'
    +'<span id="customWrap" class="customwrap'+(M.rangeKey==='custom'?' on':'')+'"><input type="date" id="cFrom" class="dateinput" min="'+GHL_START_DAY+'" value="'+(M.customFrom||'')+'"><span class="tb-k">to</span><input type="date" id="cTo" class="dateinput" min="'+GHL_START_DAY+'" value="'+(M.customTo||'')+'"><button id="cApply" class="applybtn">Apply</button></span></div>'
    +'<span class="dlwrap"><button class="dlbtn" onclick="downloadCSV()" title="Download the jobs won and revenue by offer for this period as a CSV">⬇ CSV</button><button class="dlbtn" onclick="downloadPDF()" title="Opens your browser’s print dialog: choose “Save as PDF”">⬇ PDF</button></span>'
   +'</div>'
   +'<header class="titleblock">'
-   +'<div class="tb-cell tb-main"><div class="co">London Climate Solutions</div><div class="doc">Performance Report</div></div>'
+   +'<div class="tb-cell tb-main"><img class="tb-logo" src="assets/lcs-logo-ink.png" alt="London Climate Solutions"><div class="co">London Climate Solutions</div><div class="doc">Performance Report</div></div>'
    +'<div class="tb-cell"><div class="tb-k">Reporting period</div><div class="tb-v">'+M.periodText+'</div><div class="tb-k" style="margin-top:10px">Compared against</div><div class="tb-v">'+M.comparedText+'</div></div>'
    +'<div class="tb-cell"><div class="tb-k">Prepared by</div><div class="tb-v">A2B Media</div><div class="tb-k" style="margin-top:10px">Generated</div><div class="tb-v">'+M.generated+'</div></div>'
-   +'<div class="tb-row2"><div class="tb-pair"><span class="tb-k">Sources</span><span class="src sm8">GHL CRM</span> <span class="src ghl">Meta Ads</span> <span class="src ghl">Google Ads</span></div><div class="tb-pair"><span class="tb-k">Currency</span><span class="tb-v" style="margin:0">GBP</span></div></div>'
+   +'<div class="tb-row2"><div class="tb-pair"><span class="tb-k">Sources</span><span class="src sm8">GHL CRM</span> <span class="src sm8">ServiceM8'+(REV_ON||M.demo?'':' · not connected')+'</span> <span class="src ghl">Meta Ads</span> <span class="src ghl">Google Ads</span></div><div class="tb-pair"><span class="tb-k">Currency</span><span class="tb-v" style="margin:0">GBP</span></div></div>'
   +'</header>'
   +'<div class="demoflag '+(M.demo?'on':'')+'">Showing demo numbers, not London Climate Solutions’ real figures. '+esc(M.demoWhy||'')+'</div>'
-  +(M.ctx.preLaunch&&!M.demo?'<div class="infoflag"><b>Before launch.</b> This period ends before the campaigns went live on '+LAUNCH_TEXT+'. Anything shown was in GHL before A2B’s funnels started. Empty is normal here.</div>':'')
+  +(M.ctx.preLaunch&&!M.demo?'<div class="infoflag"><b>Before launch.</b> This period ends before A2B’s funnels went live on '+LAUNCH_TEXT+'. Cards shown here were already in LCS’s GHL from earlier enquiries. They are shown as GHL has them and are not A2B leads. Revenue only counts from leads created on or after '+LAUNCH_TEXT+'.</div>':'')
+  +(!REV_ON&&!M.demo?'<div class="infoflag"><b>Revenue not connected.</b> '+esc(revOffWhy())+' Leads, channels and the GHL pipeline below are live.</div>':'')
   +(showEarly?'<div class="infoflag"><b>Early days.</b> The campaigns went live on '+LAUNCH_TEXT+'. Expect small numbers, and no comparison until a full period has run after launch. Changes are shown in pounds and counts: with a few high-value jobs, one job is not a trend.</div>':'')
 
   +'<section><div class="sec-head"><span class="sec-num">1.0</span><h2 class="sec-title">'+s.headline+'</h2><span class="sec-note">'+(P?'Change vs previous period':'No prior period yet')+'</span></div>'
@@ -727,39 +746,42 @@ function renderReport(M){
 
   +'<section><div class="sec-head"><span class="sec-num">2.0</span><h2 class="sec-title">Needs attention</h2><span class="sec-note">Rebuilt from live data · tick when done</span></div><div class="actions">'+actHtml+'</div></section>'
 
-  +'<section><div class="sec-head"><span class="sec-num">3.0</span><h2 class="sec-title">Where the money came from</h2><span class="src sm8">GHL</span></div>'
-   +'<div class="money-grid"><div class="card"><h3>Revenue won by offer</h3>'+(revRows||'<div class="muted">No jobs won in this period.'+(M.ctx.early?' A lead needs a survey and a quote before it can be won, so the first weeks are often empty.':'')+'</div>')+'</div>'
+  +'<section><div class="sec-head"><span class="sec-num">3.0</span><h2 class="sec-title">Where the money came from</h2><span class="src sm8">'+(REV_SM8?'ServiceM8 × GHL':'GHL')+'</span>'+(REV_ON||M.demo?'':revOffChip())+'</div>'
+   +(!REV_ON?'<div class="legend"><span>'+esc(revOffWhy())+' Nothing is estimated meanwhile.</span></div></section>':'<div class="money-grid"><div class="card"><h3>Revenue won by offer</h3>'+(revRows||'<div class="muted">No jobs won in this period.'+(M.ctx.early?' A lead needs a survey and a quote before it can be won, so the first weeks are often empty.':'')+'</div>')+'</div>'
    +'<div class="split"><div class="box"><div class="k">Average won job</div><div class="v">'+(C.won?gbp(C.avgJob):'—')+'</div><div class="s">'+plural(C.won,'job')+' won this period.</div></div>'
    +'<div class="box"><div class="k">Quoted &amp; waiting</div><div class="v">'+gbp(C.quotesOpenValue)+'</div><div class="s">'+plural(C.quotesOpen,'quote')+' out from this period’s leads.'+(C.quotesOpenValue>0?' Winning half adds ~'+gbp(C.quotesOpenValue/2)+'.':'')+'</div></div>'
-   +'<div class="box" style="background:var(--warn-bg);border-color:var(--warn)"><div class="k" style="color:var(--warn)">What “revenue won” means</div><div class="s" style="margin-top:5px">The value on each card '+ruleTxt+': the agreed job price, <b>not cash received</b>. Deposits and payments aren’t tracked here.</div></div></div></div>'
-   +'<h3 class="subhead">Reconciles with GHL → Opportunities ('+(statusRule?'status: Won':'won stages')+') <span class="subhint">· click an offer to see the jobs behind it</span></h3>'
+   +'<div class="box" style="background:var(--warn-bg);border-color:var(--warn)"><div class="k" style="color:var(--warn)">What “revenue won” means</div><div class="s" style="margin-top:5px">'+(REV_SM8?'The job total in ServiceM8 for jobs from A2B’s leads that '+(REV_BASIS==='completed'?'were completed':'became a Work Order or were completed')+': the agreed price, <b>not cash received</b>.':'The value on each card '+ruleTxt+': the agreed job price, <b>not cash received</b>.')+' Deposits and payments aren’t tracked here.</div></div></div></div>'
+   +'<h3 class="subhead">'+(REV_SM8?'Reconciles with ServiceM8 → Jobs ('+(REV_BASIS==='completed'?'Completed':'Work Order + Completed')+', A2B leads)':'Reconciles with GHL → Opportunities ('+(statusRule?'status: Won':'won stages')+')')+' <span class="subhint">· click an offer to see the jobs behind it</span></h3>'
    +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Jobs won</th><th>Revenue won</th></tr></thead><tbody>'+catRows+'</tbody></table></div>'
-   +'<div class="legend"><span><b>Offer</b> comes from the contact’s offer tag (e.g. “offer 1 - multi-room air con”), else the lead source. Website “Contact Us” enquiries with no offer tag sit in <b>Website enquiries</b>. A lead tagged with more than one offer sits in <b>Multiple offers</b>; a lead with none sits in <b>Uncategorised</b>. Nothing is reassigned by guesswork.</span></div></section>'
+   +'<div class="legend"><span><b>Offer</b> comes from the GHL lead: the contact’s offer tag (e.g. “offer 1 - multi-room air con”), else the lead source. Website “Contact Us” enquiries with no offer tag sit in <b>Website enquiries</b>. A lead tagged with more than one offer sits in <b>Multiple offers</b>; a lead with none sits in <b>Uncategorised</b>. Nothing is reassigned by guesswork.</span>'
+   +(REV_SM8&&g.sm8&&g.sm8.ok?'<span><b>Linking.</b> A ServiceM8 job counts here when its contact’s email or phone matches an A2B lead in GHL. '+(g.sm8.otherWork&&g.sm8.otherWork.count?plural(g.sm8.otherWork.count,'other ServiceM8 job')+' worth '+gbp(g.sm8.otherWork.value)+' in this period came from older enquiries or customers not in GHL, so they are left out.':'No other ServiceM8 work in this period was left out.')+'</span>':'')
+   +'</div></section>')
 
-  +'<section><div class="sec-head"><span class="sec-num">4.0</span><h2 class="sec-title">Lead to revenue pipeline</h2><span class="src sm8">GHL</span></div>'
+  +'<section><div class="sec-head"><span class="sec-num">4.0</span><h2 class="sec-title">Lead to revenue pipeline</h2><span class="src sm8">'+(REV_SM8?'GHL · ServiceM8':'GHL')+'</span></div>'
    +'<div class="bridge">'
     +'<div class="bstep first"><div class="k">Ad spend</div><div class="v">'+dash(C.spend,gbp)+'</div><div class="s">'+(noAds?'not connected':(M.demo?'Meta + Google':liveNames.join(' + ')))+'</div><span class="arrow">▸</span></div>'
     +'<div class="bstep"><div class="k">Leads in</div><div class="v">'+fmtInt(C.leads)+'</div><div class="s">'+(cpl!==null?gbp2(cpl)+' per paid lead':fmtInt(C.paidLeads)+' from Meta + Google')+'</div><span class="arrow">▸</span></div>'
-    +'<div class="bstep"><div class="k">Reached survey</div><div class="v">'+fmtInt(C.reachedSurvey)+'</div><div class="s">'+pcTxt(C.reachedSurvey,C.leads)+' of leads</div><span class="arrow">▸</span></div>'
-    +'<div class="bstep"><div class="k">Reached quote</div><div class="v">'+fmtInt(C.reachedQuote)+'</div><div class="s">'+pcTxt(C.reachedQuote,C.leads)+' of leads</div><span class="arrow">▸</span></div>'
-    +'<div class="bstep"><div class="k">Jobs won</div><div class="v">'+fmtInt(C.won)+'</div><div class="s">'+(costWon!==null?gbp2(costWon)+' per paid job':'won this period')+'</div><span class="arrow">▸</span></div>'
-    +'<div class="bstep last"><div class="k">Revenue won</div><div class="v">'+gbp(C.revenue)+'</div><div class="s">'+(C.roas!==null?fmtX(C.roas)+' return on paid':'avg '+(C.won?gbp(C.avgJob):'—'))+'</div></div></div>'
-   +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Leads</th><th>New</th><th>Contacting</th><th>Survey booked</th><th>Quoted</th><th>Won</th><th>Lost</th><th>Close rate</th></tr></thead><tbody>'+pr+ptRow+'</tbody></table></div>'
+    +'<div class="bstep"><div class="k">Qualified</div><div class="v">'+fmtInt(C.reachedSurvey)+'</div><div class="s">'+pcTxt(C.reachedSurvey,C.leads)+' of leads</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep"><div class="k">Reached quote</div><div class="v">'+(C.revOn?fmtInt(C.reachedQuote):'—')+'</div><div class="s">'+(C.revOn?pcTxt(C.reachedQuote,C.leads)+' of leads':'ServiceM8 not connected')+'</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep"><div class="k">Jobs won</div><div class="v">'+(C.revOn?fmtInt(C.won):'—')+'</div><div class="s">'+(!C.revOn?'ServiceM8 not connected':costWon!==null?gbp2(costWon)+' per paid job':'won this period')+'</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep last"><div class="k">Revenue won</div><div class="v">'+(C.revOn?gbp(C.revenue):'—')+'</div><div class="s">'+(!C.revOn?'ServiceM8 not connected':C.roas!==null?fmtX(C.roas)+' return on paid':'avg '+(C.won?gbp(C.avgJob):'—'))+'</div></div></div>'
+   +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Leads</th><th>New</th><th>Contacted</th><th>Qualified</th><th>Quoted</th><th>Won</th><th>Lost</th><th>Close rate</th></tr></thead><tbody>'+pr+ptRow+'</tbody></table></div>'
    +convHtml
    +'<div class="legend"><span><b>The table</b> follows this period’s leads (cards created in the period) and shows where each one sits on the board today.</span><span><b>Close rate</b> = won ÷ leads, same leads · <span class="rate-good">15%+</span> <span class="rate-warn">5–15%</span> <span class="rate-bad">under 5%</span>. Recent leads haven’t had time to close, so short periods read low; under 28 days the rate isn’t coloured.</span>'
-   +'<span><b>Conversion tiles</b> count leads that <b>reached</b> a stage, not just those sitting in it now: a won card has been through survey and quote.</span>'
-   +'<span><b>Jobs won</b> in the bridge are dated by when they were won, so they can include leads from earlier periods.</span></div>'
+   +'<span><b>Stages.</b> New, Contacted and Qualified come from the GHL board; Lost is Dead Lead, Lost/Nurture or Archived. '+(REV_SM8?'Once a lead is in ServiceM8, its job decides the rest: quote sent → Quoted, Work Order or Completed → Won, Unsuccessful → Lost.'+(C.revOn?'':' <b>ServiceM8 isn’t connected yet</b>, so Quoted and Won stay empty and conversion past Qualified isn’t shown.'):'')+'</span>'
+   +'<span><b>Conversion tiles</b> count leads that <b>reached</b> a stage, not just those sitting in it now: a won job has been through qualified and quoted.</span>'
+   +'<span><b>Jobs won</b> in the bridge are dated by when they were won, so they can include leads from earlier periods (from launch on).</span></div>'
    +'<h3 class="subhead">Reconciles with GHL → Opportunities board <span class="subhint">· cards created in this period, by stage</span></h3>'
    +'<div class="tablewrap"><table><thead><tr><th>GHL stage</th><th style="text-align:left">Counts as</th><th>Cards</th><th>Value</th></tr></thead><tbody>'+stageRows+'</tbody></table></div>'
-   +'<div class="legend"><span>Pick <b>Since launch</b> to compare this table with the GHL board, card for card. Stages are mapped by their GHL ID, so renaming a stage in GHL doesn’t break the report. A2B’s test cards are left out.</span></div></section>'
+   +'<div class="legend"><span>Pick <b>Since launch</b> to compare this table with the GHL board, card for card. It shows GHL’s own stages; the pipeline table above also uses ServiceM8. Stages are mapped by their GHL ID, so renaming a stage in GHL doesn’t break the report. A2B’s test cards are left out.</span></div></section>'
 
   +'<section><div class="sec-head"><span class="sec-num">5.0</span><h2 class="sec-title">Marketing summary</h2><span class="src ghl">Meta + Google · GHL</span></div>'
    +'<div class="mkt-kpis">'
     +'<div class="kpi"><div class="k">Spend</div><div class="v">'+dash(C.spend,gbp)+'</div><div class="d">'+(noAds?'<span class="flat">not connected</span>':delHtml(C.spend,P&&P.spend,gbp))+'</div></div>'
     +'<div class="kpi"><div class="k">Paid leads</div><div class="v">'+fmtInt(C.paidLeads)+'</div><div class="d">'+(P?delHtml(C.paidLeads,P.paidLeads):'<span class="flat">Meta + Google · '+fmtInt(C.leads)+' leads in all</span>')+'</div></div>'
     +'<div class="kpi"><div class="k">Cost per paid lead</div><div class="v">'+dash(cpl,gbp2)+'</div><div class="d flat">spend ÷ Meta + Google leads</div></div>'
-    +'<div class="kpi"><div class="k">Cost per paid job</div><div class="v">'+dash(costWon,gbp2)+'</div><div class="d flat">spend ÷ jobs won from paid leads</div></div>'
-    +'<div class="kpi"><div class="k">Return on ad spend</div><div class="v">'+dash(C.roas,fmtX)+'</div><div class="d flat">paid-lead revenue ÷ spend</div></div></div>'
+    +'<div class="kpi"><div class="k">Cost per paid job</div><div class="v">'+dash(costWon,gbp2)+'</div><div class="d flat">'+(C.revOn?'spend ÷ jobs won from paid leads':'needs ServiceM8')+'</div></div>'
+    +'<div class="kpi"><div class="k">Return on ad spend</div><div class="v">'+dash(C.roas,fmtX)+'</div><div class="d flat">'+(C.revOn?'paid-lead revenue ÷ spend':'needs ServiceM8')+'</div></div></div>'
    +'<div class="tablewrap"><table><thead><tr><th>Lead channel</th><th>Spend</th><th>Leads</th><th>Cost / lead</th><th>Impressions</th><th>Clicks</th></tr></thead><tbody>'+chRows+'</tbody></table></div>'
    +(!ad.metaLive&&!M.demo?'<div class="legend"><span><b>Meta isn’t connected yet.</b> A2B is waiting on access to LCS’s Meta ad account. Meta leads still count above (they come from GHL); Meta spend fills in once access lands. No figure is estimated meanwhile.</span></div>':'')
    +(noAds
@@ -769,8 +791,10 @@ function renderReport(M){
       +'<div class="legend"><span>Campaigns are named after the offer (e.g. “offer 1 - multi-room air con”), so spend maps straight to its offer. A campaign whose name doesn’t say its offer stays <b>Unattributed</b>: in the totals, never split by guesswork. Column totals match each platform’s spend above.</span></div>')
    +'<div class="legend"><span><b>Lead channel</b> comes from the lead source on the card, else the contact’s tags (“google lead” and so on). <b>Website</b> and <b>Referral</b> leads have no ad spend, so cost per lead uses Meta + Google leads only.</span></div></section>'
 
-  +'<section><div class="sec-head"><span class="sec-num">5.5</span><h2 class="sec-title">Cost per job (CPA)</h2><span class="src sm8">GHL × Ads</span><span class="sec-note">attributed ad spend ÷ jobs won</span></div>'
-   +(noAds
+  +'<section><div class="sec-head"><span class="sec-num">5.5</span><h2 class="sec-title">Cost per job (CPA)</h2><span class="src sm8">'+(REV_SM8?'ServiceM8 × GHL × Ads':'GHL × Ads')+'</span><span class="sec-note">attributed ad spend ÷ jobs won</span></div>'
+   +(!C.revOn
+     ?'<div class="legend"><span>Cost per job needs jobs won, which come from ServiceM8. '+esc(revOffWhy())+'</span></div>'
+     :noAds
      ?'<div class="legend"><span>Cost per job needs ad spend, which isn’t connected on this deployment yet. Jobs won and revenue won by offer are in 3.0.</span></div>'
      :'<div class="money-grid"><div class="card"><h3>CPA by offer</h3>'
       +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Spend</th><th>Won</th><th>CPA</th><th>Revenue</th><th>Return</th></tr></thead><tbody>'+cpaRows+'</tbody></table></div></div>'
@@ -781,7 +805,7 @@ function renderReport(M){
    +'</section>'
 
   +'<section><div class="sec-head"><span class="sec-num">6.0</span><h2 class="sec-title">How fast leads move</h2><span class="src sm8">GHL</span></div><div class="speed">'+speedHtml+'</div>'
-   +'<div class="legend"><span>Times come from GHL’s stage history: the moment a card first moved into a contacting, quoted or won stage. If the team calls first and moves the card later, the real time is shorter. Cards with no stage history are left out.</span></div></section>'
+   +'<div class="legend"><span>First contact comes from GHL’s stage history: the moment a card first moved to Contacted or further. '+(REV_SM8?'Quote and won times come from the ServiceM8 job’s quote and work order dates. ':'')+'If the team calls first and moves the card later, the real time is shorter. Leads with no history are left out.</span></div></section>'
 
   +(function(){
     var cc=M.calls, cp=M.callsPrev;
@@ -803,7 +827,7 @@ function renderReport(M){
     return head+tiles+tbl+foot+'</section>';
   })()
 
-  +'<section><div class="sec-head"><span class="sec-num">7.0</span><h2 class="sec-title">Trends</h2><span class="src sm8">GHL</span></div><div class="charts2">'
+  +'<section><div class="sec-head"><span class="sec-num">7.0</span><h2 class="sec-title">Trends</h2><span class="src sm8">'+(REV_SM8?'GHL · ServiceM8':'GHL')+'</span></div><div class="charts2">'
    +'<div class="chartcard"><h3>Leads by channel</h3><div class="chartbox"><canvas id="chLeads"></canvas></div></div>'
    +'<div class="chartcard"><h3>Revenue won</h3><div class="chartbox"><canvas id="chRev"></canvas></div></div>'
    +'</div><div class="charts2" style="margin-top:12px"><div class="chartcard"><h3>Leads by offer</h3><div class="chartbox"><canvas id="chOffer"></canvas></div></div>'
@@ -812,21 +836,26 @@ function renderReport(M){
   +'<section><div class="sec-head"><span class="sec-num">8.0</span><h2 class="sec-title">Latest leads</h2><span class="src sm8">GHL</span><span class="sec-note">most recent 8</span></div>'
    +'<div class="tablewrap"><table><thead><tr><th>Contact</th><th>Offer</th><th>Channel</th><th style="text-align:left">Stage</th><th>Received</th></tr></thead><tbody>'+recent+'</tbody></table></div></section>'
 
-  +'<section id="wonSection"><div class="sec-head"><span class="sec-num">9.0</span><h2 class="sec-title">'+esc(wonTitle)+'</h2><span class="src sm8">GHL</span><span class="sec-note">the jobs behind Revenue won · '+plural(wonList.length,'job')+'</span></div>'
-   +(wonList.length
-     ?'<div class="tablewrap"><table><thead><tr><th style="text-align:left">Customer</th><th>Offer</th><th>Stage</th><th>Won on</th><th>Value</th></tr></thead>'+wonBody+'</table></div>'
+  +'<section id="wonSection"><div class="sec-head"><span class="sec-num">9.0</span><h2 class="sec-title">'+esc(wonTitle)+'</h2><span class="src sm8">'+(REV_SM8?'ServiceM8 × GHL':'GHL')+'</span>'+(REV_ON||M.demo?'<span class="sec-note">the jobs behind Revenue won · '+plural(wonList.length,'job')+'</span>':revOffChip())+'</div>'
+   +(!REV_ON
+     ?'<div class="muted" style="font-family:Inter">'+esc(revOffWhy())+'</div>'
+     :wonList.length
+     ?'<div class="tablewrap"><table><thead><tr><th style="text-align:left">Customer</th><th>Offer</th><th>'+(REV_SM8?'ServiceM8 job':'Stage')+'</th><th>Won on</th><th>Value</th></tr></thead>'+wonBody+'</table></div>'
      :'<div class="muted" style="font-family:Inter">No jobs won in this period.</div>')
    +'<div class="legend"><span>Every job inside the <b>Revenue won</b> figure, largest first. The total matches the KPI at the top by construction.</span>'
-   +(weakDated?'<span><b>Won on</b>: '+weakDated+' of these '+plural(wonList.length,'job')+' have no '+(statusRule?'won-status time':'won-stage time')+' in GHL, so the date shown comes from the card’s last move (marked beside the date).</span>':'')+'</div></section>'
+   +(weakDated?'<span><b>Won on</b>: '+weakDated+' of these '+plural(wonList.length,'job')+(REV_SM8?' have no '+(REV_BASIS==='completed'?'completion':'work order')+' date in ServiceM8, so the date shown comes from the job’s other dates (marked beside the date).':' have no '+(statusRule?'won-status time':'won-stage time')+' in GHL, so the date shown comes from the card’s last move (marked beside the date).')+'</span>':'')+'</div></section>'
 
   +'<div class="notes"><p><b>Reading this report.</b> Sections run in decision order: what happened (1), what to do (2), then the detail (3–9).</p>'
-   +'<p><b>Revenue won</b> = the GHL value of every card '+ruleTxt+', in the period it was won. It’s the agreed job price, not cash received.</p>'
-   +'<p><b>Two dates.</b> Leads count on the day the card was created. Revenue and jobs won count on the day the card was '+(statusRule?'marked Won':'moved into a won stage')+'. All days are UK days.</p>'
+   +(REV_SM8
+     ?'<p><b>Revenue won</b> = '+revDef()+', for jobs linked to an A2B lead (a GHL lead created on or after '+LAUNCH_TEXT+') by the contact’s email or phone. It’s the agreed price, not cash received. Jobs from older enquiries or customers not in GHL are left out.</p>'
+      +'<p><b>Two dates.</b> Leads count on the day the GHL card was created. Revenue and jobs won count on the ServiceM8 '+(REV_BASIS==='completed'?'completion':'work order')+' date. All days are UK days.</p>'
+     :'<p><b>Revenue won</b> = the GHL value of every card '+ruleTxt+', in the period it was won. It’s the agreed job price, not cash received.</p>'
+      +'<p><b>Two dates.</b> Leads count on the day the card was created. Revenue and jobs won count on the day the card was '+(statusRule?'marked Won':'moved into a won stage')+'. All days are UK days.</p>')
    +'<p><b>Paid ratios.</b> Cost per lead, cost per job and return on ad spend use Meta and Google leads and jobs only. Website enquiries and referrals have no ad spend, so they count in leads and revenue but stay out of those ratios.</p>'
-   +'<p><b>Since launch.</b> The campaigns went live on '+LAUNCH_TEXT+'. Periods before that are empty on purpose. A period only gets a comparison once the one before it ran wholly after launch. Changes are shown in pounds and counts, not percentages.</p>'
+   +'<p><b>Since launch.</b> A2B’s funnels went live on '+LAUNCH_TEXT+'. Periods before that show LCS’s older GHL cards as they are, not as A2B leads. A period only gets a comparison once the one before it ran wholly after launch. Changes are shown in pounds and counts, not percentages.</p>'
    +'<p><b>Close rate</b> = won ÷ leads for the same leads. <b>Return</b> = revenue won from paid leads ÷ ad spend, same period.</p>'
    +'<p><b>Every write-up above is generated from the selected date range</b>. The framing changes for a week, a month in progress, a finished month or the time since launch.</p>'
-   +'<p><b>Sources.</b> Leads, pipeline, quotes and jobs won from GoHighLevel. Spend from Meta and Google. Read-only: this report never changes anything in GHL, Meta or Google.</p>'
+   +'<p><b>Sources.</b> Leads and the pipeline up to Qualified from GoHighLevel. '+(REV_SM8?'Quotes, jobs won and revenue from ServiceM8. ':'Quotes and jobs won from GoHighLevel. ')+'Spend from Meta and Google. Read-only: this report never changes anything in GHL, ServiceM8, Meta or Google.</p>'
    +'<p><b>Prepared by A2B Media</b> for London Climate Solutions.</p></div>';
 
   var sel=document.getElementById('rangeSelect');
@@ -891,7 +920,7 @@ function drawCharts(cs){
       {type:'line',label:'Jobs won',data:cs.won,borderColor:'#B4562B',backgroundColor:'#B4562B',tension:.3,pointRadius:2,yAxisID:'y1'}]},
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:legend,tooltip:{callbacks:{label:function(c){return c.dataset.yAxisID==='y'?' '+gbp(c.parsed.y):' '+c.parsed.y+' won';}}}},
       scales:{x:{ticks:tick,grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#8B94A0',callback:function(v){return gbp(v);}},grid:{color:'#EFEDE7'}},y1:{position:'right',beginAtZero:true,ticks:{color:'#8B94A0',precision:0},grid:{display:false}}}}}));
-  else empty('chRev','No jobs won in this period');
+  else empty('chRev',REV_ON?'No jobs won in this period':'Revenue not connected (ServiceM8)');
   if(cs.offerData.length)_charts.push(new Chart(document.getElementById('chOffer'),{type:'bar',data:{labels:cs.offerLabels,datasets:[{label:'Leads',data:cs.offerData,backgroundColor:cs.offerColors,borderRadius:2}]},
     options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{color:'#8B94A0',precision:0},grid:{color:'#EFEDE7'}},y:{ticks:{color:'#5C6774',font:{size:10}},grid:{display:false}}}}}));
   else empty('chOffer','No leads in this period');
@@ -923,6 +952,10 @@ function buildModel(key,res){
   if(!cur||cur._fail){demo=true;demoWhy=(cur&&cur._fail)||'';cur=demoPayload(range,1);prev=pr?demoPayload(pr,0.88):null;}
   else if(prev&&prev._fail)prev=null; // live current, prior period unavailable: deltas read "no prior period"
   WON_RULE_NOW=(cur.rules&&cur.rules.wonRule)||'status';
+  REV_SM8=(cur.revenueSource||(cur.rules&&cur.rules.revenueSource)||'servicem8')==='servicem8';
+  REV_ON=cur.revenueConnected!==false;
+  REV_BASIS=(cur.rules&&cur.rules.revenueBasis)||'sold';
+  REV_ERR=(cur.sm8&&cur.sm8.error)||'';
   var ad=adFor(range,demo), adPrev=pr?adFor(pr,demo):null;
   var C=metricsFrom(cur,ad), P=prev?metricsFrom(prev,adPrev):null;
   var ctx=ctxFor(key,range);
@@ -990,7 +1023,7 @@ function demoPayload(range,f2){
     Object.keys(tot).forEach(function(k){if(k!=='serviceLine')tot[k]+=x[k];});
     var w=r(b[7]);
     if(w>0){
-      var cust=[];for(var i=0;i<w;i++){n++;cust.push({name:'Demo customer '+n,jobId:'demo-'+n,stage:'Won',pipeline:'Enquiries',channel:b[10],completed:isoDay(new Date(range.end.getTime()-(i*3+2)*DAY)),basis:'status set to won',value:Math.round(b[8]*(0.9+0.1*(i%3)))});}
+      var cust=[];for(var i=0;i<w;i++){n++;cust.push({name:'Demo customer '+n,jobId:String(2000+n),status:'Work Order',basis:'work order date',stage:'Qualified',pipeline:'LCS Customer Pipeline',channel:b[10],completed:isoDay(new Date(range.end.getTime()-(i*3+2)*DAY)),basis:'status set to won',value:Math.round(b[8]*(0.9+0.1*(i%3)))});}
       var rv=cust.reduce(function(a,c){return a+c.value;},0);
       rbs.push({serviceLine:b[0],jobs:x.allLeads,completed:w,revenue:rv});
       byCat.push({category:b[0],jobs:x.allLeads,completed:w,revenue:rv,customers:cust});
@@ -1006,19 +1039,19 @@ function demoPayload(range,f2){
   rows.forEach(function(x){for(var j=0;j<x.allLeads;j++){var d=dd[Math.min(dd.length-1,Math.floor((j+0.5)*dd.length/x.allLeads))],ch=lineCh[x.serviceLine];
     byDay[d]=(byDay[d]||0)+1;var dc=byDayChannel[d]=byDayChannel[d]||{};dc[ch]=(dc[ch]||0)+1;}});
   byCat.forEach(function(c){c.customers.forEach(function(x){var w=wonByDay[x.completed]=wonByDay[x.completed]||{count:0,value:0};w.count++;w.value+=x.value;});});
-  var G={'new':'New Lead','contacting':'Contacting','survey':'Survey Booked','quoted':'Quoted','won':'Won','lost':'Lost'};
+  var G={'new':'Enquiries','contacting':'Contacted','survey':'Qualified','quoted':'Quoted','won':'Won','lost':'Dead Lead'};
   var gk={'new':'new',contacting:'contacting',survey:'inSurvey',quoted:'inQuotes',won:'closedWon',lost:'lost'};
   var last=isoDay(new Date(range.end.getTime()-DAY));
-  return {source:'demo',configured:true,rules:{wonRule:'status',historyStart:GHL_START_DAY,timezone:TZ},
+  return {source:'demo',configured:true,revenueSource:'servicem8',revenueConnected:true,rules:{wonRule:'status',historyStart:GHL_START_DAY,timezone:TZ,revenueSource:'servicem8',revenueBasis:'sold'},
     totals:{jobCount:tot.allLeads,completedCount:won,completedRevenue:rev,quotedValue:tot.quotedValue,quoteCount:tot.inQuotes,quotesSent:tot.reachedQuote,avgJobValue:won?Math.round(rev/won):0,wonZeroValue:0,
       paidLeads:paid.leads,paidWon:paid.won,paidRevenue:paid.rev},
     funnel:{stages:Object.keys(G).map(function(k){return {status:G[k],group:k,count:tot[gk[k]],value:0};})},
     revenueByServiceLine:rbs,byCategory:byCat,pipeline:{rows:rows,total:tot},
-    byStage:Object.keys(G).map(function(k){return {pipeline:'Enquiries',stageId:'demo-'+k,stage:G[k],group:k,count:tot[gk[k]],value:k==='quoted'?tot.quotedValue:0};}).filter(function(x){return x.count;}),
+    byStage:Object.keys(G).map(function(k){return {pipeline:'LCS Customer Pipeline',stageId:'demo-'+k,stage:G[k],group:k,count:tot[gk[k]],value:k==='quoted'?tot.quotedValue:0};}).filter(function(x){return x.count;}),
     leads:{total:tot.allLeads,byChannel:byChannel,byDay:byDay,byDayChannel:byDayChannel,byOffer:byOffer,paidByOffer:paidByOffer},
     wonByChannel:wonByChannel,offers:DEMO_OFFERS,paidChannels:PAID,wonByDay:wonByDay,
     velocity:{avgHoursLeadToContact:3.5,avgDaysLeadToQuote:4.2,avgDaysLeadToClose:16.5,sampleSizes:{leadToContact:tot.allLeads,leadToQuote:tot.reachedQuote,leadToClose:won}},
-    recent:tot.allLeads?[{name:'Demo lead A',offer:OFFER.o1,channel:'Google',stage:'New Lead',group:'new',date:last},{name:'Demo lead B',offer:OFFER.o3,channel:'Meta',stage:'Survey Booked',group:'survey',date:last}]:[],
+    recent:tot.allLeads?[{name:'Demo lead A',offer:OFFER.o1,channel:'Google',stage:'New Lead',group:'new',date:last},{name:'Demo lead B',offer:OFFER.o3,channel:'Meta',stage:'Qualified',group:'survey',date:last}]:[],
     hygiene:{wonWithoutWonDate:0,wonZeroValue:0,placeholderValues:0,quotedZeroValue:0,multipleOffers:0,uncategorised:0,unknownOfferTags:[],unmappedStages:[],statusStageMismatch:0,possibleTestCards:[]}};
 }
 function demoAd(range){

@@ -4,10 +4,11 @@
  *
  *   node scripts/dev-server.js             demo mode: GHL not configured, so the
  *                                          page must show its demo banner
- *   node scripts/dev-server.js --fixture   fake GHL (scripts/fixture-ghl.js) with a
- *                                          fixture stage map: the live-data path,
- *                                          on invented records
- *   --port 8787   FIXTURE_CARDS=24 for an LCS-sized board
+ *   node scripts/dev-server.js --fixture   fake GHL + fake ServiceM8 (scripts/fixture-ghl.js),
+ *                                          LCS's live board shape and the config as
+ *                                          shipped: the live-data path, on invented records
+ *   --fixture --no-sm8                     same, with ServiceM8 not connected
+ *   --port 8787
  *
  * Client token for both modes: lcs-local1  →  http://localhost:8787/report.html?client=lcs-local1
  */
@@ -24,7 +25,7 @@ const FIXTURE = args.includes('--fixture');
 const PORT = Number((args[args.indexOf('--port') + 1]) || 8787) || 8787;
 const TOKEN = 'lcs-local1';
 
-for (const k of Object.keys(process.env)) if (/^(GHL_|META_|GOOGLE_ADS_)/.test(k)) delete process.env[k];
+for (const k of Object.keys(process.env)) if (/^(GHL_|META_|GOOGLE_ADS_|SERVICEM8_)/.test(k)) delete process.env[k];
 process.env.CLIENT_TOKENS = TOKEN;
 
 let fx = null;
@@ -33,9 +34,8 @@ if (FIXTURE) {
   global.fetch = fx.fakeFetch;
   process.env.GHL_PIT = 'fixture-pit';
   process.env.GHL_LOCATION_ID = 'loc-fixture';
-  const CFG = require('../lib/lcs-config');
-  Object.assign(CFG.STAGE_GROUP, fx.STAGE_MAP);
-  CFG.TEST_OPPORTUNITY_IDS.push('e-test-by-id');
+  fx.state.board = 'lcs';
+  if (!args.includes('--no-sm8')) process.env.SERVICEM8_API_KEY = 'fixture-sm8-key';
 }
 const handlers = {
   '/api/lcs-ghl': require('../api/lcs-ghl'),

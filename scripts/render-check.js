@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * Renders the report headless in every period preset plus a custom range, in
- * demo mode and on the fake-GHL fixture, and fails on any page error, a missing
- * banner, or a NaN/undefined on the page.   node scripts/render-check.js [outDir]
+ * demo mode, on the fixture with ServiceM8 connected, and on the fixture with
+ * ServiceM8 missing. Fails on any page error, a missing banner, a NaN or
+ * undefined on the page, or a revenue figure shown while ServiceM8 is missing.
+ *   node scripts/render-check.js [outDir]
  */
 'use strict';
 const { spawn } = require('child_process');
@@ -15,21 +17,21 @@ const PRESETS = ['last3', 'last7', 'last14', 'last28', 'last30', 'last90', 'this
 let failures = 0;
 const ok = (c, m) => { console.log((c ? '  ok   ' : '  FAIL ') + m); if (!c) failures += 1; };
 
-function startServer(port, fixture) {
+function startServer(port, fixture, noSm8) {
   return new Promise((resolve) => {
-    const p = spawn(process.execPath, [path.join(__dirname, 'dev-server.js'), '--port', String(port)].concat(fixture ? ['--fixture'] : []),
-      { env: { ...process.env, FIXTURE_CARDS: '24' }, stdio: ['ignore', 'pipe', 'inherit'] });
+    const p = spawn(process.execPath, [path.join(__dirname, 'dev-server.js'), '--port', String(port)].concat(fixture ? ['--fixture'] : [], noSm8 ? ['--no-sm8'] : []),
+      { env: { ...process.env }, stdio: ['ignore', 'pipe', 'inherit'] });
     p.stdout.on('data', (d) => { if (/preview/.test(String(d))) resolve(p); });
   });
 }
 
-async function checkMode(browser, port, fixture) {
+async function checkMode(browser, port, fixture, noSm8) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|jsdelivr|ERR_|net::/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(`http://localhost:${port}/report.html?client=lcs-local1`, { waitUntil: 'domcontentloaded' });
-  const label = fixture ? 'fixture' : 'demo';
+  const label = fixture ? (noSm8 ? 'no-sm8' : 'fixture') : 'demo';
   for (const key of PRESETS.concat(['custom'])) {
     await page.waitForSelector('#rangeSelect');
     if (key === 'custom') {
@@ -53,6 +55,8 @@ async function checkMode(browser, port, fixture) {
         bad: /NaN|undefined|Infinity|\[object/.test(txt),
         varci: /varci|kayden/i.test(txt),
         meta: (txt.match(/Meta[^\n]*NOT CONNECTED/) || [])[0] || '',
+        kpi: [...document.querySelectorAll('.kpis .kpi')].slice(0, 3).map((k) => k.querySelector('.v').innerText + ' | ' + k.querySelector('.d').innerText),
+        logo: [...document.querySelectorAll('img.sb-logo, img.tb-logo')].map((i) => i.complete && i.naturalWidth > 0),
       };
     });
     ok(fixture ? !st.demo : st.demo, `${label} · ${key}: ${st.period} · stamp "${st.stamp}" · ${fixture ? 'no demo banner' : 'demo banner on'}${st.info.length ? ' · info: ' + st.info.join(' / ') : ''}`);
@@ -60,7 +64,10 @@ async function checkMode(browser, port, fixture) {
     if (key === 'lastMonth') ok(/^before launch$/i.test(st.stamp || ''), `${label} · lastMonth reads "Before launch"`);
     if (key === 'mtd' && fixture) ok(/NOT CONNECTED/.test(st.meta), `${label} · Meta shows NOT CONNECTED`);
     if (key === 'custom') ok(/04 Dec 2026/.test(st.period), `${label} · custom range starting before launch is clamped to 4 Dec`);
-    if (OUT && (key === 'mtd' || key === 'lastMonth')) await page.screenshot({ path: path.join(OUT, `${label}-${key}.png`), fullPage: true });
+    if (key === 'mtd') ok(st.logo.length === 2 && st.logo.every(Boolean), `${label} · logo loaded in the top bar and the masthead`);
+    if (noSm8) ok(st.kpi.every((k) => /^—/.test(k) && /NOT CONNECTED/.test(k)), `${label} · ${key}: revenue, jobs won and quotes read — / NOT CONNECTED, never £0`);
+    if (fixture && !noSm8 && key === 'allTime') ok(/£76,200/.test(st.kpi[0]), `${label} · since launch: revenue won £76,200 from the ServiceM8 fixture (${st.kpi[0]})`);
+    if (OUT && (key === 'mtd' || key === 'lastMonth' || key === 'allTime')) await page.screenshot({ path: path.join(OUT, `${label}-${key}.png`), fullPage: true });
   }
   ok(errors.length === 0, `${label}: no page errors${errors.length ? ' · ' + errors.join(' | ') : ''}`);
   await page.close();
@@ -69,14 +76,17 @@ async function checkMode(browser, port, fixture) {
 (async () => {
   const demo = await startServer(8791, false);
   const fix = await startServer(8792, true);
+  const nos = await startServer(8793, true, true);
   const browser = await chromium.launch();
   try {
     console.log('\nDemo mode (GHL not configured)');
     await checkMode(browser, 8791, false);
-    console.log('\nFixture mode (fake GHL, live-data path)');
+    console.log('\nFixture mode (fake GHL + ServiceM8, shipped config)');
     await checkMode(browser, 8792, true);
+    console.log('\nFixture mode, ServiceM8 not connected');
+    await checkMode(browser, 8793, true, true);
   } finally {
-    await browser.close(); demo.kill(); fix.kill();
+    await browser.close(); demo.kill(); fix.kill(); nos.kill();
   }
   console.log(failures ? `\n${failures} FAILED` : '\nALL PASSED');
   process.exit(failures ? 1 : 0);

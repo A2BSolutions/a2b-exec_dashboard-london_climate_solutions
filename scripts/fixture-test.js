@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 /**
- * Offline test of the LCS adapter, recon and auditor against a FAKE GHL.
- * No network, no secrets: global fetch is replaced by a fixture server that
- * answers like GHL's /opportunities/search (paged), /opportunities/pipelines
- * and /conversations/messages/export, and refuses any non-GET to GHL.
+ * Offline test of the LCS adapter, recon and auditor against a FAKE GHL and a
+ * FAKE ServiceM8. No network, no secrets: global fetch is replaced by a
+ * fixture server (scripts/fixture-ghl.js) that refuses any non-GET.
  *
  *   node scripts/fixture-test.js
  *
- * Scenarios:
- *   A  config as shipped (stage map empty)   → sanity FAILS, and only on stage mapping
- *   B  fixture stage map, won rule 'status'  → sanity PASS; edge cases land where they should
- *   C  same, won rule 'stage'                → sanity PASS (the auditor's own recompute agrees)
- *   D  GHL repeats a card across pages       → fetched != total is caught and fails
+ * Scenarios on LCS's live board shape, with the config AS SHIPPED:
+ *   A  a stage is added in GHL           → sanity FAILS, and only on stage mapping
+ *   E  no ServiceM8 key                  → PASS with warnings; revenue NOT CONNECTED, never £0 as fact
+ *   F  ServiceM8 connected               → PASS; every link and edge case lands where it should
+ *   G  ServiceM8 errors                  → report still serves leads; revenue NOT CONNECTED; sanity FAILS
+ *   H  ServiceM8 refuses the date filter → falls back to the whole list; same numbers, PASS
+ * Scenarios on a generic board with the GHL revenue rules (REVENUE_SOURCE 'ghl'):
+ *   B  won rule 'status'                 → PASS; GHL edge cases land where they should
+ *   C  won rule 'stage'                  → PASS (the auditor's own recompute agrees)
+ *   D  GHL repeats a card across pages   → fetched != total is caught and fails
  * Plus endpoint guards: 403 without token, 405 on POST, 400 without dates,
  * configured:false without env.
  */
@@ -29,7 +33,7 @@ function ok(cond, msg) {
 }
 
 const fx = require('./fixture-ghl');
-const { ukDay, STAGE_MAP, ghlCalls, state } = fx;
+const { ukDay, STAGE_MAP, ghlCalls, sm8Calls, state } = fx;
 const FIX = fx.FIX;
 const NOW = Date.now();
 global.fetch = fx.fakeFetch;
@@ -50,7 +54,7 @@ async function run(handler, query, method) {
   return res;
 }
 
-/** Load the app fresh (new module instances, empty cache) with config tweaks. */
+/** Load the app fresh (new module instances, empty caches) with config tweaks. */
 function load(tweak) {
   for (const k of Object.keys(require.cache)) if (k.startsWith(path.join(ROOT, 'lib')) || k.startsWith(path.join(ROOT, 'api'))) delete require.cache[k];
   const CFG = require(path.join(ROOT, 'lib/lcs-config'));
@@ -67,15 +71,23 @@ function load(tweak) {
   state.run = run;
   return app;
 }
-function mapStages(CFG) {
+/** Generic board + GHL revenue rules (the VARCI model). */
+function genericGhl(CFG) {
+  CFG.REVENUE_SOURCE = 'ghl';
+  for (const k of Object.keys(CFG.PIPELINES)) delete CFG.PIPELINES[k];
+  for (const k of Object.keys(CFG.STAGE_GROUP)) delete CFG.STAGE_GROUP[k];
   Object.assign(CFG.STAGE_GROUP, STAGE_MAP);
   CFG.TEST_OPPORTUNITY_IDS.push('e-test-by-id');
 }
+const failing = (s) => s.body.checks.filter((c) => !c.ok);
+const why = (s) => (failing(s).length ? ' · failing: ' + failing(s).map((c) => c.name + ' → ' + c.detail).join(' | ') : '');
 
-const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: ukDay(NOW) };
+const TODAY = ukDay(NOW);
+const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
 
 (async () => {
   const env = { CLIENT_TOKENS: TOKEN, GHL_PIT: 'fixture-pit', GHL_LOCATION_ID: 'loc-fixture' };
+  delete process.env.SERVICEM8_API_KEY;
 
   console.log('\nGuards');
   {
@@ -92,32 +104,132 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: ukDay(NOW) };
   }
   Object.assign(process.env, env);
 
-  console.log('\nA · config as shipped (stage map empty)');
+  // ======================= LCS live shape, shipped config ===================
+  state.board = 'lcs';
+  const L = fx.LCS;
+  const testIds = ['aXFl3B8pNUKlYF8kRGHH', 'd5RzrQeEuXkQ0ulSiiVP', 'xsWmWq5I2g7wW2qWJa3y'];
+  const kept = L.cards.filter((o) => !testIds.includes(o.id));
+  const sinceLaunch = kept.filter((o) => ukDay(Date.parse(o.createdAt)) >= '2026-12-04');
+
+  console.log('\nA · LCS board, shipped config, a stage added in GHL');
   {
+    state.extraStage = true;
     const app = load();
     const s = await run(app.sanity, { client: TOKEN, strict: '1' });
-    const failed = s.body.checks.filter((c) => !c.ok).map((c) => c.name);
-    ok(s.statusCode === 503 && s.body.status === 'FAIL', 'sanity FAILS (503 strict) until stages are mapped');
-    ok(failed.length > 0 && failed.every((n) => /stage is mapped|no unmapped stages/.test(n)), 'only the stage-mapping checks fail: ' + failed.length + ' of ' + s.body.checks.length);
+    const failed = failing(s).map((c) => c.name);
+    ok(s.statusCode === 503 && s.body.status === 'FAIL', 'sanity FAILS (503 strict) while a stage is unmapped');
+    ok(failed.length === 1 && /stage is mapped/.test(failed[0]), 'only the stage-mapping check fails: ' + failed.join(', '));
     const dbg = await run(app.ghl, { ...RANGE_ALL, debug: '1' });
-    ok(dbg.body.debug.board.length === 2 && dbg.body.debug.board[0].stages.every((x) => x.mappedTo === null), 'debug=1 lists every pipeline and stage id, all unmapped');
+    const st = dbg.body.debug.board[0].stages;
+    ok(st.filter((x) => x.mappedTo === null).length === 1 && st.find((x) => x.mappedTo === null).name === 'Survey Booked', 'debug=1 lists every stage id; only the new one is unmapped');
+    state.extraStage = false;
   }
 
-  console.log('\nB · fixture stage map, won rule "status"');
+  console.log('\nE · LCS board, shipped config, no ServiceM8 key');
   {
-    ghlCalls.length = 0;
-    const app = load(mapStages);
+    const app = load();
     const r = await run(app.ghl, { ...RANGE_ALL, recon: '1', debug: '1' });
     const p = r.body;
-    ok(r.statusCode === 200 && p.configured === true, 'GHL endpoint answers 200');
+    ok(r.statusCode === 200 && p.revenueSource === 'servicem8' && p.revenueConnected === false, 'payload says revenue is NOT CONNECTED (revenueConnected:false)');
+    ok(p.sm8 && p.sm8.configured === false, 'sm8 block says not configured');
+    ok(p.totals.completedCount === 0 && p.totals.completedRevenue === 0 && !p.recon.revenueRows.length, 'no revenue invented while ServiceM8 is missing');
+    ok(p.debug.testExcluded.length === 3 && testIds.every((id) => !p.recon.rows.some((x) => x.id === id)), 'the 3 test cards are excluded by id');
+    ok(p.totals.jobCount === sinceLaunch.length, `since-launch leads ${p.totals.jobCount} == ${sinceLaunch.length}`);
+    const byId = Object.fromEntries(p.recon.rows.map((x) => [x.id, x]));
+    ok(byId['L0'].channel === 'Meta' && byId['L0'].offer === 'Winter booking, spring slot', 'Meta lead (offer source, meta lead tag) → Meta, offer 3');
+    ok(byId['L8'].channel === 'Meta' && byId['L8'].source === 'Facebook', 'Meta lead with source "Facebook" → Meta');
+    ok(byId['L1'].channel === 'Google' && byId['L1'].offer === 'Multi-room air con', 'Google lead → Google, offer 1');
+    ok(byId['L2'].channel === 'Website' && byId['L2'].offer === 'Website enquiries', '"Contact us form" → Website enquiries');
+    ok(byId['L3'].channel === 'Other' && byId['L3'].offer === 'Uncategorised', 'hand-added card (no source, no tags) → Other, Uncategorised');
+    ok(byId['L2'].group === 'survey' && byId['L3'].group === 'lost' && byId['L4'].group === 'lost' && byId['L5'].group === 'lost', 'Qualified → Qualified column; Dead Lead, Lost/Nurture, Archived → lost');
+    ok(byId['q-ghl-won'].group === 'quoted' && byId['q-ghl-won'].mismatch && p.hygiene.ghlWonWithoutJob === 1, 'Won in GHL with no ServiceM8 job → shown as quoted, flagged, not counted');
+    const s = await run(app.sanity, { client: TOKEN, strict: '1' });
+    ok(s.statusCode === 200 && s.body.status === 'PASS', `sanity PASS (${s.body.passed} passed, ${s.body.warnings} warnings)` + why(s));
+    const c = s.body.checks.find((x) => x.name === 'ServiceM8 connected');
+    ok(c && c.ok && c.warn, 'ServiceM8 not connected = warning, named on the check');
+  }
+
+  console.log('\nF · LCS board, shipped config, ServiceM8 connected');
+  {
+    process.env.SERVICEM8_API_KEY = 'fixture-sm8-key';
+    ghlCalls.length = 0;
+    sm8Calls.length = 0;
+    const app = load();
+    const r = await run(app.ghl, { ...RANGE_ALL, recon: '1', debug: '1' });
+    const p = r.body;
+    ok(r.statusCode === 200 && p.revenueConnected === true && p.sm8.ok, 'revenue connected');
+    ok(sm8Calls.length >= 4 && sm8Calls.every((c) => c.startsWith('GET ')), `every ServiceM8 request was GET (${sm8Calls.length})`);
+    ok(ghlCalls.every((c) => c.startsWith('GET ')), `every GHL request was GET (${ghlCalls.length})`);
+    const byId = Object.fromEntries(p.recon.rows.map((x) => [x.id, x]));
+    const rev = Object.fromEntries(p.recon.revenueRows.map((x) => [x.leadId + ':' + x.value, x]));
+    ok(byId['q-completed'].group === 'won' && rev['q-completed:14200'] && rev['q-completed:14200'].basis === 'work order date', 'email match (case-insensitive) → won, dated by work order date');
+    ok(byId['q-workorder'].group === 'won' && byId['q-workorder'].jobs[0].includes('via phone'), '"+44 (0)7700 900002" matches "07700900002" → won via phone');
+    ok(byId['q-quoted'].group === 'quoted' && byId['q-quoted'].value === 11800 && byId['q-quoted'].jobs.length === 1, 'quote sent → quoted at the quote value; the deleted job is ignored');
+    ok(byId['q-survey'].group === 'survey', 'job with no quote sent → still Qualified');
+    ok(byId['q-lost'].group === 'lost', 'Unsuccessful job → lost');
+    ok(byId['q-two-jobs'].group === 'won' && rev['q-two-jobs:9800'] && !rev['q-two-jobs:3200'], 'two jobs: the won one is revenue, the open quote is not');
+    ok(byId['q-company'].group === 'won', 'matched through the client contact');
+    ok(byId['q-dead-but-won'].group === 'won' && p.hygiene.ghlStageBehindServiceM8 === 1, 'Dead Lead in GHL but won in ServiceM8 → won, flagged');
+    ok(byId['q-repeat'].group === 'won' && !p.recon.rows.some((x) => x.id === 'pre-repeat' && x.inRevenue), 'repeat enquirer: the job goes to the card created since launch');
+    ok(p.hygiene.qualifiedWithoutJob >= 1 && byId['q-nojob'].jobs.length === 0, `Qualified with no job flagged (${p.hygiene.qualifiedWithoutJob})`);
+    const jobs = Object.fromEntries(p.recon.sm8Jobs.map((j) => [j.value, j]));
+    ok(jobs[7700].bucket === 'pre-launch lead' && jobs[6400].bucket === 'not linked', 'older-lead job and no-lead job are bucketed, not in the headline');
+    ok(p.totals.completedCount === 6 && p.totals.completedRevenue === 76200, `sold headline: ${p.totals.completedCount} jobs £${p.totals.completedRevenue} (expected 6, £76,200)`);
+    ok(p.sm8.completed.count === 2 && p.sm8.completed.value === 24000, `completed basis alongside: ${p.sm8.completed.count} jobs £${p.sm8.completed.value}`);
+    ok(p.sm8.otherWork.count === 2 && p.sm8.otherWork.value === 14100, `other ServiceM8 work: ${p.sm8.otherWork.count} jobs £${p.sm8.otherWork.value}`);
+    ok(p.debug.servicem8.deletedJobsExcluded === 1 && /edit_date/.test(p.debug.servicem8.jobFilter), 'deleted job excluded; date filter used');
+    const json = JSON.stringify(p);
+    ok(!/@example\.test/i.test(json) && !/7700\s?9\d{5}|77009\d{5}/.test(json), 'no email address or phone number anywhere in the payload (recon and debug included)');
+    const byOffer = Object.fromEntries(p.byCategory.map((x) => [x.category, x]));
+    ok(byOffer['Period home cooling'] && byOffer['Period home cooling'].customers.every((c) => /^\d+$/.test(c.jobId)), 'drill-down rows carry the ServiceM8 job number');
+    const nov = (await run(app.ghl, { client: TOKEN, start: '2026-11-01', end: '2026-11-30' })).body;
+    ok(nov.totals.completedRevenue === 0 && nov.totals.jobCount === kept.filter((o) => ukDay(Date.parse(o.createdAt)).startsWith('2026-11')).length, 'November (before launch): GHL truth for leads, no A2B revenue');
+    const s = await run(app.sanity, { client: TOKEN, strict: '1' });
+    ok(s.statusCode === 200 && s.body.status === 'PASS', `sanity PASS (${s.body.passed} passed, ${s.body.warnings} warnings)` + why(s));
+    ok(s.body.checks.some((c) => /link to the same GHL leads/.test(c.name) && c.ok), 'auditor relinks every job independently and agrees');
+  }
+
+  console.log('\nG · ServiceM8 errors');
+  {
+    state.sm8Fail = true;
+    const app = load();
+    const r = await run(app.ghl, RANGE_ALL);
+    ok(r.statusCode === 200 && r.body.revenueConnected === false && r.body.sm8.error, 'leads still served; revenue NOT CONNECTED with the error');
+    const s = await run(app.sanity, { client: TOKEN });
+    ok(s.body.status === 'FAIL' && failing(s).some((c) => c.name === 'ServiceM8 live'), 'sanity FAILS on ServiceM8 live');
+    state.sm8Fail = false;
+  }
+
+  console.log('\nH · ServiceM8 refuses the date filter');
+  {
+    state.sm8RejectFilter = true;
+    const app = load();
+    const r = await run(app.ghl, { ...RANGE_ALL, debug: '1' });
+    ok(r.body.totals.completedRevenue === 76200 && /none/.test(r.body.debug.servicem8.jobFilter), 'whole list fetched instead; headline unchanged');
+    const s = await run(app.sanity, { client: TOKEN });
+    ok(s.body.status === 'PASS', 'sanity PASS' + why(s));
+    state.sm8RejectFilter = false;
+  }
+  delete process.env.SERVICEM8_API_KEY;
+
+  // ======================= generic board, GHL revenue rules ==================
+  state.board = 'generic';
+
+  console.log('\nB · generic board, GHL revenue, won rule "status"');
+  {
+    ghlCalls.length = 0;
+    const app = load(genericGhl);
+    const r = await run(app.ghl, { ...RANGE_ALL, recon: '1', debug: '1' });
+    const p = r.body;
+    ok(r.statusCode === 200 && p.configured === true && p.revenueConnected === true, 'GHL endpoint answers 200, revenue from GHL');
     ok(r.headers['cache-control'] === 'private, max-age=300', 'payload is cached privately (client names inside)');
     ok(p.debug.pages === 3 && p.debug.fetched === FIX.length && p.debug.complete, `paginates: ${p.debug.fetched} of ${FIX.length} in ${p.debug.pages} pages`);
     ok(ghlCalls.length > 0 && ghlCalls.every((c) => c.startsWith('GET ')), `every GHL request was GET (${ghlCalls.length})`);
     const byId = Object.fromEntries(p.recon.rows.map((x) => [x.id, x]));
     // third, plain implementation of the headline numbers
-    const kept = FIX.filter((o) => o.id !== 'e-test-by-id');
-    const leads = kept.filter((o) => ukDay(Date.parse(o.createdAt)) >= RANGE_ALL.start).length;
-    const wins = kept.filter((o) => o.status === 'won');
+    const keptG = FIX.filter((o) => o.id !== 'e-test-by-id');
+    const leads = keptG.filter((o) => ukDay(Date.parse(o.createdAt)) >= RANGE_ALL.start).length;
+    const wins = keptG.filter((o) => o.status === 'won' && ukDay(Date.parse(o.createdAt)) >= RANGE_ALL.start);
     ok(p.totals.jobCount === leads, `since-launch leads ${p.totals.jobCount} == ${leads}`);
     ok(p.totals.completedCount === wins.length, `jobs won ${p.totals.completedCount} == ${wins.length}`);
     ok(p.recon.rows.filter((x) => x.inLeads).length === p.totals.jobCount && p.recon.revenueJobs === p.totals.completedCount, 'recon rows tie to totals');
@@ -130,7 +242,7 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: ukDay(NOW) };
     ok(byId['o2'].offer === 'Winter booking, spring slot' && byId['o2'].channel === 'Meta', 'offer 3 tag + facebook source → Winter booking, Meta');
     ok(byId['e-open-in-won'].group === 'quoted' && byId['e-open-in-won'].mismatch, 'open card in a won stage → quoted + mismatch flag');
     ok(byId['e-won-in-quoted'].group === 'won' && byId['e-won-in-quoted'].mismatch && byId['e-won-in-quoted'].wonBasis === 'status set to won', 'status Won in a quote stage → won (status rule), mismatch flagged');
-    ok(byId['e-prelaunch-won'].inRevenue && !byId['e-prelaunch-won'].inLeads, 'pre-launch card won after launch → revenue, not leads');
+    ok(!byId['e-prelaunch-won'], 'pre-launch card won after launch → not A2B revenue (launch leads only)');
     ok(!byId['e-prelaunch-lead'], 'pre-launch open card is outside the since-launch recon');
     ok(byId['e-midnight'].created === '2026-12-04', '00:30 on 4 Dec counts on 4 Dec (UK day)');
     ok(byId['e-aftercare'].pipeline === 'Aftercare' && byId['e-aftercare'].group === 'won', 'second pipeline is included while no PIPELINES filter is set');
@@ -140,8 +252,7 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: ukDay(NOW) };
     ok(nov.totals.jobCount === 2 && nov.totals.completedCount === 0, 'last month (Nov, pre-launch): GHL truth, 2 old cards, 0 won');
 
     const s = await run(app.sanity, { client: TOKEN, strict: '1' });
-    const failed = s.body.checks.filter((c) => !c.ok);
-    ok(s.statusCode === 200 && s.body.status === 'PASS', `sanity PASS (${s.body.passed} passed, ${s.body.warnings} warnings)` + (failed.length ? ' · failing: ' + failed.map((c) => c.name + ' → ' + c.detail).join(' | ') : ''));
+    ok(s.statusCode === 200 && s.body.status === 'PASS', `sanity PASS (${s.body.passed} passed, ${s.body.warnings} warnings)` + why(s));
     const warn = s.body.checks.filter((c) => c.warn).map((c) => c.name);
     ok(warn.includes('Meta ads') && warn.includes('Google ads'), 'ads not connected = warning, not failure');
     ok(s.body.checks.some((c) => c.name === 'CRM calls live' && c.ok), 'calls endpoint live through the fixture');
@@ -150,10 +261,9 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: ukDay(NOW) };
 
   console.log('\nC · won rule "stage"');
   {
-    const app = load((CFG) => { mapStages(CFG); CFG.WON_RULE = 'stage'; });
+    const app = load((CFG) => { genericGhl(CFG); CFG.WON_RULE = 'stage'; });
     const s = await run(app.sanity, { client: TOKEN });
-    const failed = s.body.checks.filter((c) => !c.ok);
-    ok(s.body.status === 'PASS', 'sanity PASS under the stage rule' + (failed.length ? ' · failing: ' + failed.map((c) => c.name + ' → ' + c.detail).join(' | ') : ''));
+    ok(s.body.status === 'PASS', 'sanity PASS under the stage rule' + why(s));
     const p = (await run(app.ghl, { ...RANGE_ALL, recon: '1' })).body;
     const byId = Object.fromEntries(p.recon.rows.map((x) => [x.id, x]));
     ok(byId['e-open-in-won'].group === 'won' && byId['e-won-in-quoted'].group === 'quoted', 'stage rule: the two mismatched cards swap sides');
@@ -162,7 +272,7 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: ukDay(NOW) };
   console.log('\nD · GHL repeats a card across pages');
   {
     state.duplicateAcrossPages = true;
-    const app = load(mapStages);
+    const app = load(genericGhl);
     const s = await run(app.sanity, { client: TOKEN, fresh: '1' });
     const c = s.body.checks.find((x) => x.name.startsWith('every opportunity fetched'));
     ok(s.body.status === 'FAIL' && c && !c.ok, 'fetched != API total is caught: ' + (c && c.detail));

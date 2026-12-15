@@ -7,7 +7,7 @@
     "test": "node scripts/fixture-test.js",
     "render-check": "node scripts/render-check.js",
     "preview": "node scripts/dev-server.js",
-    "preview:fixture": "FIXTURE_CARDS=24 node scripts/dev-server.js --fixture"
+    "preview:fixture": "node scripts/dev-server.js --fixture"
   },
   "engines": {
     "node": "22.x"
