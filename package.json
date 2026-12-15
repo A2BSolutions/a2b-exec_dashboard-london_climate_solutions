@@ -1,0 +1,15 @@
+{
+  "name": "lcs-executive-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A2B executive performance report for London Climate Solutions (GHL + Meta + Google)",
+  "scripts": {
+    "test": "node scripts/fixture-test.js",
+    "render-check": "node scripts/render-check.js",
+    "preview": "node scripts/dev-server.js",
+    "preview:fixture": "FIXTURE_CARDS=24 node scripts/dev-server.js --fixture"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

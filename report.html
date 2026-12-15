@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>London Climate Solutions — Performance Report</title>
+<!--
+  London Climate Solutions (LCS) executive performance report. Live data from:
+    /api/lcs-ghl    (GoHighLevel: leads, pipeline, quotes, jobs won, revenue won)
+    /api/lcs-ads    (Meta + Google ad spend, live from each platform's API;
+                     Meta ships NOT CONNECTED until LCS's ad account access lands)
+    /api/lcs-calls  (CRM call activity, GHL conversations)
+  The write-up in every section is regenerated from the selected date range.
+  If GHL can't be reached the page shows clearly-labelled demo numbers under a
+  banner. It never mixes demo numbers into live ones silently.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F6F2; --sheet:#FFFFFF; --ink:#1B2530; --ink-soft:#5C6774; --ink-faint:#8B94A0;
+    --rule:#DAD6CC; --rule-dark:#1B2530; --copper:#B4562B; --copper-soft:#F3E4DA;
+    --good:#1F7A4D; --warn:#A8720E; --bad:#B3362E; --good-bg:#E7F2EB; --warn-bg:#F7EEDC; --bad-bg:#F6E5E3;
+    --c-bs:#E07B2A; --c-br:#C93B3B; --c-hps:#2596A6; --c-hpr:#2D5FA8; --c-pl:#2E8B57; --c-un:#8A8F98;
+    --radius:4px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.5}
+  .page{max-width:1060px;margin:0 auto;padding:28px 24px 64px}
+  .disp{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.05em}
+  .mono{font-family:'IBM Plex Mono',monospace;font-variant-numeric:tabular-nums}
+  /* Sticky masthead — full-bleed dark bar pinned to the top. The background
+     spans edge-to-edge via the box-shadow + clip-path trick (no 100vw overflow,
+     keeps position:sticky working); content stays aligned to the page column. */
+  .stickybar{position:sticky;top:0;z-index:60;background:var(--rule-dark);color:var(--paper);
+    display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:10px 0;margin-bottom:18px;
+    border-bottom:3px solid var(--copper);box-shadow:0 0 0 100vmax var(--rule-dark);clip-path:inset(0 -100vmax)}
+  .sb-brand{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:19px;letter-spacing:.04em;text-transform:uppercase;line-height:1;white-space:nowrap}
+  .sb-doc{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:#E0956B;white-space:nowrap}
+  .sb-rule{width:1px;height:22px;background:#3A4552}
+  .sb-period{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#B9C1CA;white-space:nowrap}
+  .stickybar .rangewrap{margin-left:auto}
+  .stickybar .tb-k{color:#9AA3AD}
+  .stickybar select.range,.stickybar input.dateinput{border-color:#3A4552}
+  .titleblock{background:var(--sheet);border:2px solid var(--rule-dark);border-radius:var(--radius);display:grid;grid-template-columns:1.6fr 1fr 1fr;overflow:hidden}
+  .tb-cell{padding:16px 20px;border-right:1px solid var(--rule)}
+  .tb-cell:last-child{border-right:none}
+  .tb-main .co{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:30px;letter-spacing:.02em;text-transform:uppercase;line-height:1.05}
+  .tb-main .doc{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--copper);margin-top:2px}
+  .tb-k{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-faint);font-weight:600}
+  .tb-v{font-family:'IBM Plex Mono',monospace;font-size:13px;margin-top:4px;font-weight:500}
+  .tb-row2{grid-column:1 / -1;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding:10px 20px;background:#FBFAF7}
+  .tb-row2 .tb-pair{display:flex;gap:8px;align-items:baseline}
+  .rangewrap{margin-left:auto;display:flex;align-items:center;gap:8px}
+  select.range{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink);background:var(--sheet);border:1px solid var(--rule-dark);border-radius:var(--radius);padding:7px 10px;min-width:180px;cursor:pointer}
+  select.range:focus{outline:2px solid var(--copper);outline-offset:1px}
+  .customwrap{display:none;align-items:center;gap:6px}
+  .customwrap.on{display:flex}
+  input.dateinput{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink);background:var(--sheet);border:1px solid var(--rule-dark);border-radius:var(--radius);padding:6px 8px;cursor:pointer}
+  input.dateinput:focus{outline:2px solid var(--copper);outline-offset:1px}
+  button.applybtn{font-family:'IBM Plex Mono',monospace;font-size:12px;color:#fff;background:var(--copper);border:none;border-radius:var(--radius);padding:7px 14px;cursor:pointer}
+  button.applybtn:hover{filter:brightness(1.08)}
+  .kpi-link{cursor:pointer}
+  .kpi-link:hover{border-color:var(--copper)}
+  tr.morebtn td{cursor:pointer;color:var(--copper);font-weight:600;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:12px}
+  tr.morebtn td:hover{background:var(--copper-soft)}
+  .srcchip{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.1em;padding:1px 6px;border-radius:3px;margin-left:6px;vertical-align:1px}
+  .srcchip.live{color:var(--good);border:1px solid var(--good);background:var(--good-bg)}
+  .srcchip.stale{color:var(--warn);border:1px solid var(--warn);background:var(--warn-bg)}
+  .dlwrap{display:flex;gap:6px;align-items:center}
+  button.dlbtn{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;color:var(--paper);background:transparent;border:1px solid #3A4552;border-radius:var(--radius);padding:6px 10px;cursor:pointer;white-space:nowrap}
+  button.dlbtn:hover{border-color:var(--copper);color:#E0956B}
+  /* ---- print / Save-as-PDF: controls hidden, breaks kept out of cards and
+     rows, the clients-paid statement expanded in full ---- */
+  @media print{
+    .stickybar,tr.morebtn,#paidExtraBtn{display:none!important}
+    body{background:#fff;font-size:12px}
+    .page{max-width:none;padding:0 4mm}
+    section{margin-top:18px}
+    .sec-head{page-break-after:avoid}
+    .kpi,.card,.chartcard,.box,.action,.bstep{break-inside:avoid}
+    tr{break-inside:avoid}
+    .kpi-link{cursor:default}
+    .chev{visibility:hidden}
+    #paidExtra{display:table-row-group!important}
+    .demoflag.on{display:block!important;border-width:2px}
+    .charts2 .chartbox{break-inside:avoid}
+  }
+  section{margin-top:36px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--rule-dark);padding-bottom:8px;margin-bottom:16px}
+  .sec-num{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;color:var(--copper)}
+  .sec-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase}
+  .sec-note{margin-left:auto;font-size:11.5px;color:var(--ink-faint)}
+  .src{font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;padding:2px 7px;border-radius:3px;border:1px solid var(--rule)}
+  .src.sm8{color:var(--copper);border-color:var(--copper);background:var(--copper-soft)}
+  .src.ghl{color:var(--ink-soft);background:#EEF0F2}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+  .kpi{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);padding:14px 16px}
+  .kpi .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;color:var(--ink-faint)}
+  .kpi .v{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:24px;letter-spacing:-.01em;margin-top:6px}
+  .kpi .d{font-family:'IBM Plex Mono',monospace;font-size:11.5px;margin-top:4px}
+  .up{color:var(--good)} .down{color:var(--bad)} .flat{color:var(--ink-faint)}
+  .verdict{margin-top:14px;background:var(--sheet);border:1px solid var(--rule);border-left:4px solid var(--good);border-radius:var(--radius);padding:13px 16px;font-size:14px}
+  .verdict.warn{border-left-color:var(--warn)} .verdict.bad{border-left-color:var(--bad)}
+  .verdict b{font-weight:700}
+  .stamp{display:inline-block;font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:var(--good);border:2px solid var(--good);border-radius:3px;padding:1px 8px;margin-right:10px;transform:rotate(-1.5deg)}
+  .stamp.warn{color:var(--warn);border-color:var(--warn)} .stamp.bad{color:var(--bad);border-color:var(--bad)}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .action{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);padding:14px 16px;display:flex;gap:12px}
+  .action .tick{flex:0 0 18px;height:18px;margin-top:2px;border:2px solid var(--ink-soft);border-radius:3px}
+  .action.sev-high{border-left:4px solid var(--bad)} .action.sev-med{border-left:4px solid var(--warn)} .action.sev-low{border-left:4px solid var(--good)}
+  .action h3{font-size:13.5px;font-weight:700}
+  .action p{font-size:12.5px;color:var(--ink-soft);margin-top:3px}
+  .action .fig{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--ink)}
+  .action .own{margin-top:7px;font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;color:var(--ink-faint)}
+  table{width:100%;border-collapse:collapse;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden}
+  th{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-size:12px;color:var(--ink-soft);text-align:right;padding:9px 12px;border-bottom:2px solid var(--rule-dark);background:#FBFAF7}
+  tr.srcrow th{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.14em;padding:6px 12px 2px;border-bottom:1px solid var(--rule);background:#FBFAF7;text-align:center}
+  tr.srcrow th.grp-ghl{color:var(--ink-soft)}
+  tr.srcrow th.grp-sm8{color:var(--copper)}
+  .convgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:14px}
+  @media(max-width:900px){.convgrid{grid-template-columns:repeat(2,1fr)}}
+  th:first-child{text-align:left}
+  td{padding:9px 12px;border-bottom:1px solid var(--rule);text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+  td:first-child{text-align:left;font-family:'Inter',sans-serif;font-size:13px;font-weight:500}
+  tr:last-child td{border-bottom:none}
+  tr.total td{border-top:2px solid var(--rule-dark);font-weight:600;background:#FBFAF7}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:baseline}
+  .num-strong{font-weight:600} .muted{color:var(--ink-faint)}
+  .money-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+  .card{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);padding:16px}
+  .card h3{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px}
+  .subhead{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin:22px 0 10px}
+  .subhint{font-family:'Inter',sans-serif;font-size:11px;font-weight:400;color:var(--ink-faint);letter-spacing:0;text-transform:none}
+  tr.catrow{cursor:pointer}
+  tr.catrow:hover td{background:#FBFAF7}
+  .chev{display:inline-block;width:15px;color:var(--copper);font-size:11px}
+  tr.catdetail>td{background:#FBFAF7;padding:0 12px 10px}
+  .custlist{border-left:2px solid var(--copper-soft);margin:6px 0 2px 4px;padding:2px 0 2px 12px}
+  .cust-row{display:flex;gap:12px;align-items:baseline;padding:3px 0;border-bottom:1px dashed var(--rule);font-size:12px}
+  .cust-row:last-child{border-bottom:none}
+  .cust-name{flex:1;text-align:left}
+  .cust-job{color:var(--ink-faint);font-family:'IBM Plex Mono',monospace;font-size:11px}
+  .cust-val{font-family:'IBM Plex Mono',monospace;font-weight:600;font-variant-numeric:tabular-nums}
+  .rev-row{display:grid;grid-template-columns:170px 1fr 90px 56px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--rule)}
+  .rev-row:last-child{border-bottom:none}
+  .rev-name{font-size:12.5px;font-weight:500}
+  .bar{height:10px;background:#EFEDE7;border-radius:2px;overflow:hidden}
+  .bar > i{display:block;height:100%}
+  .rev-val{font-family:'IBM Plex Mono',monospace;font-size:12.5px;font-weight:600;text-align:right}
+  .rev-jobs{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-faint);text-align:right}
+  .split{display:flex;flex-direction:column;gap:10px}
+  .split .box{border:1px solid var(--rule);border-radius:var(--radius);padding:12px 14px;background:#FBFAF7}
+  .split .box .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;color:var(--ink-faint)}
+  .split .box .v{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:21px;margin-top:4px}
+  .split .box .s{font-size:11.5px;color:var(--ink-soft);margin-top:2px}
+  .bridge{display:grid;grid-template-columns:repeat(6,1fr);gap:0;background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;margin-bottom:14px}
+  .bstep{padding:14px 14px 12px;border-right:1px solid var(--rule);position:relative}
+  .bstep:last-child{border-right:none}
+  .bstep .k{font-size:10px;text-transform:uppercase;letter-spacing:.1em;font-weight:600;color:var(--ink-faint)}
+  .bstep .v{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:21px;margin-top:5px}
+  .bstep .s{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--ink-soft);margin-top:3px}
+  .bstep.first{background:#FBFAF7} .bstep.last{background:var(--good-bg)}
+  .bstep .arrow{position:absolute;right:-7px;top:50%;transform:translateY(-50%);color:var(--ink-faint);font-size:12px;z-index:2;background:inherit}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:11.5px;color:var(--ink-soft)}
+  .rate-good{color:var(--good);font-weight:600} .rate-warn{color:var(--warn);font-weight:600} .rate-bad{color:var(--bad);font-weight:600}
+  .mkt-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+  .speed{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .speed .card .big{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:30px}
+  .speed .card .unit{font-size:13px;color:var(--ink-soft);font-family:'Inter',sans-serif;font-weight:400}
+  .speed .card .bench{margin-top:6px;font-size:11.5px}
+  .speed .card .n{margin-top:2px;font-size:10.5px;color:var(--ink-faint)}
+  .chip{font-size:10.5px;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:3px}
+  .chip.won{background:var(--good-bg);color:var(--good)} .chip.quote{background:#E8EEF6;color:var(--c-hpr)}
+  .chip.survey{background:var(--warn-bg);color:var(--warn)} .chip.pending{background:#EEF0F2;color:var(--ink-soft)}
+  .charts2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chartcard{background:var(--sheet);border:1px solid var(--rule);border-radius:var(--radius);padding:16px}
+  .chartcard h3{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px}
+  .chartbox{height:230px;position:relative}
+  .fallbars{display:flex;align-items:flex-end;gap:3px;height:200px}
+  .fallbars i{flex:1;border-radius:2px 2px 0 0;min-height:3px;background:var(--copper)}
+  .notes{margin-top:40px;border-top:2px solid var(--rule-dark);padding-top:14px;font-size:11.5px;color:var(--ink-soft);columns:2;column-gap:36px}
+  .notes p{margin-bottom:8px;break-inside:avoid}
+  .notes b{color:var(--ink)}
+  .demoflag{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn);border-radius:var(--radius);padding:8px 12px;font-size:12px;font-weight:600;margin-top:12px;display:none}
+  .demoflag.on{display:block}
+  @media(max-width:900px){
+    .kpis,.mkt-kpis{grid-template-columns:repeat(2,1fr)}
+    .bridge{grid-template-columns:repeat(2,1fr)} .bstep{border-bottom:1px solid var(--rule)}
+    .money-grid,.actions,.speed,.charts2{grid-template-columns:1fr}
+    .titleblock{grid-template-columns:1fr 1fr}
+    .tb-main{grid-column:1 / -1;border-bottom:1px solid var(--rule)}
+    .rangewrap{margin-left:0;width:100%}
+    .stickybar .rangewrap{margin-left:0;width:100%}
+    .sb-period,.sb-rule{display:none}
+    .rev-row{grid-template-columns:120px 1fr 80px 46px}
+    .tablewrap{overflow-x:auto} table{min-width:640px}
+  }
+
+  /* ---- GHL-only additions ---- */
+  .infoflag{background:#EEF0F2;color:var(--ink-soft);border:1px solid var(--rule);border-left:4px solid var(--ink-soft);border-radius:var(--radius);padding:8px 12px;font-size:12px;margin-top:12px}
+  .verdict.info{border-left-color:var(--ink-soft)}
+  .stamp.info{color:var(--ink-soft);border-color:var(--ink-soft)}
+  .srcchip.off{color:var(--ink-faint);border:1px solid var(--rule);background:#EEF0F2}
+  .chip.contact{background:#EEF0F2;color:var(--ink-soft)} .chip.lost{background:var(--bad-bg);color:var(--bad)}
+  .chip.new{background:var(--copper-soft);color:var(--copper)}
+  .basis{font-family:'Inter',sans-serif;font-size:10.5px;color:var(--ink-faint);margin-left:6px}
+  tr.pipehead td{background:#FBFAF7;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-size:12px;color:var(--ink-soft)}
+  .speed .card .big.na{color:var(--ink-faint)}
+  .chartnote{font-size:12px;color:var(--ink-faint);padding:70px 10px;text-align:center}
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <div style="padding:80px 20px;text-align:center;color:var(--ink-faint)" id="boot">Loading the London Climate Solutions performance report…</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+/* ===================== config + helpers ===================== */
+var CLIENT_TOKEN = new URLSearchParams(location.search).get('client') || '';
+var FN_BASE = '/api';
+var GHL_ENDPOINT = FN_BASE + '/lcs-ghl';     // leads, pipeline, quotes, jobs won, revenue won
+var ADS_ENDPOINT = FN_BASE + '/lcs-ads';     // Meta + Google spend, live
+var CALLS_ENDPOINT = FN_BASE + '/lcs-calls'; // CRM call activity
+var TZ = 'Europe/London';                    // every date on this page is a UK calendar day
+// A2B campaigns live: Google funnels 4 Dec 2026 (Meta Lead Forms ~7–9 Dec).
+// Every preset is capped here; must match HISTORY_START in lib/lcs-config.js.
+var GHL_START_DAY = '2026-12-04';
+var LAUNCH_TEXT = '4 Dec 2026';
+// A2B monthly retainer (GBP) for the all-in cost-per-job tile, pro-rated by
+// calendar month. OPEN (D9): not confirmed, so null and the tile says so.
+// Never borrow another client's figure.
+var AGENCY_FEE_MONTHLY = null;
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var GROUP_LABEL = {new:'New lead',contacting:'Contacting',survey:'Survey booked',quoted:'Quoted',won:'Won',lost:'Lost',unmapped:'Unmapped'};
+
+function ukDayStr(d){return new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'}).format(d||new Date());}
+function dayUTC(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?new Date(Date.UTC(+m[1],+m[2]-1,+m[3])):null;}
+function isoDay(d){return d.toISOString().slice(0,10);}
+var GHL_START = dayUTC(GHL_START_DAY);
+function gbp(v){v=+v||0;return (v<0?'-':'')+'£'+Math.round(Math.abs(v)).toLocaleString('en-GB');}
+function gbp2(v){v=+v||0;return '£'+v.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtInt(v){return Math.round(+v||0).toLocaleString('en-GB');}
+function fmtDate(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});}
+function fmtDay(s){var d=dayUTC(s);return d?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'';}
+function dash(v,f){return (v===null||v===undefined||!isFinite(v))?'—':f(v);}
+function plural(n,w,ws){return n+' '+(n===1?w:(ws||w+'s'));}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function agencyFeeFor(range){
+  if(!(AGENCY_FEE_MONTHLY>0))return null;
+  var fee=0,d=new Date(range.start);
+  while(d<range.end){
+    var mEnd=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));
+    var segEnd=mEnd<range.end?mEnd:range.end;
+    var daysInMonth=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+    fee+=AGENCY_FEE_MONTHLY*Math.round((segEnd-d)/86400000)/daysInMonth;
+    d=segEnd;
+  }
+  return fee;
+}
+
+/* ---- date ranges: UK calendar days, end exclusive internally; weeks run Mon–Sun ---- */
+function todayUK(){return dayUTC(ukDayStr());}
+function getRanges(){
+  var today=todayUK(), DAY=86400000;
+  var tomorrow=new Date(today.getTime()+DAY);
+  // Every preset is capped at launch. A preset that ends on or before launch
+  // keeps its own dates and is flagged preLaunch: the page says so instead of
+  // showing a back-to-front range.
+  function mk(label,start,end,days){
+    var r={label:label,start:start,end:end};
+    if(days)r.days=days;
+    if(end<=GHL_START)r.preLaunch=true;
+    else if(start<GHL_START){r.start=new Date(GHL_START);r.capped=true;}
+    return r;
+  }
+  var dow=(today.getUTCDay()+6)%7; // Monday = 0
+  var y=today.getUTCFullYear(), m=today.getUTCMonth();
+  var back=function(n){return new Date(today.getTime()-n*DAY);};
+  return {
+    last3:mk('Last 3 days',back(3),today,3),
+    last7:mk('Last 7 days',back(7),today,7),
+    last14:mk('Last 14 days',back(14),today,14),
+    last28:mk('Last 28 days',back(28),today,28),
+    last30:mk('Last 30 days',back(30),today,30),
+    last90:mk('Last 90 days',back(90),today,90),
+    thisWeek:mk('This week',new Date(today.getTime()-dow*DAY),tomorrow),
+    mtd:mk('Month to date',new Date(Date.UTC(y,m,1)),tomorrow),
+    lastMonth:mk('Last month',new Date(Date.UTC(y,m-1,1)),new Date(Date.UTC(y,m,1))),
+    thisYear:mk('Year to date',new Date(Date.UTC(y,0,1)),tomorrow),
+    allTime:mk('Since launch ('+LAUNCH_TEXT+')',new Date(GHL_START),tomorrow),
+  };
+}
+// Previous comparable period, for the deltas. None until the prior period sits
+// wholly on or after launch: a half-empty baseline would show "growth" that is
+// only the launch date.
+function prevRange(key,r){
+  if(r.preLaunch||key==='thisYear'||key==='allTime')return null;
+  var DAY=86400000, p;
+  if(key==='lastMonth'){
+    p={start:new Date(Date.UTC(r.start.getUTCFullYear(),r.start.getUTCMonth()-1,1)),end:new Date(Date.UTC(r.start.getUTCFullYear(),r.start.getUTCMonth(),1))};
+  }else if(key==='mtd'){
+    var days=Math.round((r.end-r.start)/DAY);
+    var ps=new Date(Date.UTC(r.start.getUTCFullYear(),r.start.getUTCMonth()-1,1)), pe=new Date(ps.getTime()+days*DAY);
+    var monthEnd=new Date(Date.UTC(r.start.getUTCFullYear(),r.start.getUTCMonth(),1));
+    p={start:ps,end:pe<monthEnd?pe:monthEnd};
+  }else{
+    var len=r.end.getTime()-r.start.getTime();
+    p={start:new Date(r.start.getTime()-len),end:new Date(r.start)};
+  }
+  return p.start<GHL_START?null:p;
+}
+function rangeMode(k){
+  if(k==='thisWeek')return'weekSoFar';
+  if(k==='last3'||k==='last7')return'rollingShort';
+  if(k==='last14'||k==='last28'||k==='last30'||k==='last90')return'rolling';
+  if(k==='mtd')return'mtd'; if(k==='lastMonth')return'lastMonth';
+  if(k==='thisYear')return'ytd'; if(k==='allTime')return'alltime'; return'custom';
+}
+function rkey(range){var te=new Date(range.end.getTime()-86400000);return isoDay(range.start)+'_'+isoDay(te);}
+function qs(range){var p=rkey(range).split('_');return '?client='+encodeURIComponent(CLIENT_TOKEN)+'&start='+p[0]+'&end='+p[1];}
+function fmtPeriod(range){var e=new Date(range.end.getTime()-86400000);var o={day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'};return range.start.toLocaleDateString('en-GB',o)+' – '+e.toLocaleDateString('en-GB',o);}
+
+/* ===================== data fetch (live, cached per date range) ===================== */
+var _ghl={}, _ads={}, _calls={};
+function fetchJSON(url){
+  return fetch(url).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j=j||{};j._http=r.status;return j;});});
+}
+// GHL: a failed pull is never cached (the next range change retries) and is
+// never silent: it comes back as {_fail: reason} and drives the demo banner.
+function fetchGHL(range){
+  var k=rkey(range);
+  if(_ghl[k])return Promise.resolve(_ghl[k]);
+  return fetchJSON(GHL_ENDPOINT+qs(range)).then(function(j){
+    if(j.totals&&j.configured!==false&&!j.error){_ghl[k]=j;return j;}
+    var why=j._http===403?'This link is missing its client key, or the key is wrong.'
+      :j.configured===false?'GHL isn’t connected on this deployment yet.'
+      :'GHL didn’t answer ('+(j.detail||j.error||('HTTP '+j._http))+').';
+    return {_fail:why};
+  }).catch(function(){return {_fail:'The live data service couldn’t be reached from here.'};});
+}
+function fetchAds(range){
+  var k=rkey(range);
+  if(_ads[k])return Promise.resolve(_ads[k]);
+  return fetchJSON(ADS_ENDPOINT+qs(range)).then(function(j){if(!j.error&&(j.fb||j.google))_ads[k]=j;return j;}).catch(function(){return {};});
+}
+function fetchCalls(range){
+  var k=rkey(range);
+  if(_calls[k])return Promise.resolve(_calls[k]);
+  return fetchJSON(CALLS_ENDPOINT+qs(range)).then(function(j){if(j.configured&&!j.error)_calls[k]=j;return j;}).catch(function(){return {};});
+}
+function fmtDur(sec){
+  sec=Math.round(sec||0);
+  if(sec<60)return sec+'s';
+  if(sec<3600)return Math.floor(sec/60)+'m '+String(sec%60).padStart(2,'0')+'s';
+  return Math.floor(sec/3600)+'h '+String(Math.floor((sec%3600)/60)).padStart(2,'0')+'m';
+}
+
+/* ===================== ad spend ===================== */
+function adFor(range,demo){
+  if(demo)return demoAd(range);
+  var a=_ads[rkey(range)]||{};
+  var z={spend:0,impr:0,clicks:0}, fb=a.fb||null, g=a.google||null;
+  var f=fb||z, gg=g||z;
+  return {fb:f,google:gg,spend:f.spend+gg.spend,impr:f.impr+gg.impr,clicks:f.clicks+gg.clicks,
+    metaLive:!!fb,googleLive:!!g,any:!!(fb||g),campaigns:a.campaigns||[]};
+}
+
+/* ---- spend attribution: campaign name → offer ----
+   Rules, in priority order:
+   1. CAMPAIGN_OVERRIDES: for a campaign whose name doesn't say its offer.
+      Add {re:/name pattern/i, split:{'<offer name>':fraction,…}}; fractions sum to 1.
+   2. "Offer N" in the name maps to offer N. LCS's Google campaigns are named
+      after the offer tag ("offer 1 - multi-room air con", …); Meta Lead Form
+      campaigns are expected to follow it too (check when Meta access lands).
+   3. The offer's own words in the name ("multi-room", "period", "winter").
+   4. Nothing recognisable: Unattributed (in the totals, never in an offer).
+   Offer names must match lib/lcs-config.js. A 4th offer (e.g. finance) is one
+   line here and one line there; until then its spend shows as Unattributed. */
+var OFFER = {o1:'Multi-room air con', o2:'Period home cooling', o3:'Winter booking, spring slot'};
+var WEBSITE_LINE='Website enquiries', MULTIPLE='Multiple offers', UNCAT='Uncategorised';
+var CAMPAIGN_OVERRIDES=[];
+function attributeCampaign(name){
+  var s=String(name||'').toLowerCase();
+  for(var i=0;i<CAMPAIGN_OVERRIDES.length;i++){if(CAMPAIGN_OVERRIDES[i].re.test(s))return {type:'fixed',split:CAMPAIGN_OVERRIDES[i].split};}
+  var one=function(k){var o={};o[OFFER[k]]=1;return {type:'fixed',split:o};};
+  var m=s.match(/offer\s*(\d+)\b/);
+  if(m)return OFFER['o'+m[1]]?one('o'+m[1]):{type:'unatt'};
+  if(/multi.?room/.test(s))return one('o1');
+  if(/period/.test(s))return one('o2');
+  if(/winter|spring/.test(s))return one('o3');
+  return {type:'unatt'};
+}
+// Spread a set of campaign rows across the offers. Returns {<offer>:£, _unatt, _total}.
+function distributeSpend(rows,offers){
+  var b={_unatt:0,_total:0};
+  offers.forEach(function(o){b[o.name]=0;});
+  rows.forEach(function(r){
+    b._total+=r.spend;
+    var a=attributeCampaign(r.name);
+    if(a.type==='fixed'){for(var k in a.split){if(b[k]!==undefined)b[k]+=r.spend*a.split[k];else b._unatt+=r.spend*a.split[k];}}
+    else b._unatt+=r.spend;
+  });
+  return b;
+}
+function spendByPlatformOffer(ad,offers){
+  var rows=ad.campaigns||[];
+  return {
+    meta:distributeSpend(ad.metaLive?rows.filter(function(r){return r.platform==='meta';}):[],offers),
+    google:distributeSpend(ad.googleLive?rows.filter(function(r){return r.platform==='google';}):[],offers),
+  };
+}
+
+/* ===================== metrics + narrative ===================== */
+function metricsFrom(g,ad){
+  var t=g.totals, pt=g.pipeline.total, spend=ad.any?ad.spend:null;
+  var paidLeads=t.paidLeads||0, paidWon=t.paidWon||0, paidRevenue=t.paidRevenue||0;
+  return {
+    revenue:t.completedRevenue, won:t.completedCount, leads:t.jobCount, avgJob:t.avgJobValue,
+    quotesOpen:t.quoteCount, quotesOpenValue:t.quotedValue,
+    closeRate:pt.closeRate, cohortWon:pt.closedWon, newCount:pt['new'], contacting:pt.contacting,
+    survey:pt.inSurvey, lost:pt.lost, reachedSurvey:pt.reachedSurvey||0, reachedQuote:pt.reachedQuote||0,
+    // Paid ratios use Meta + Google leads and jobs only: website enquiries and
+    // referrals have no ad spend and would flatter cost per lead and CPA.
+    paidLeads:paidLeads, paidWon:paidWon, paidRevenue:paidRevenue, spend:spend,
+    cpl:(spend!==null&&paidLeads>0)?spend/paidLeads:null,
+    costWon:(spend!==null&&paidWon>0)?spend/paidWon:null,
+    roas:(spend!==null&&spend>0)?paidRevenue/spend:null,
+  };
+}
+// Close-rate bands (lead → won, same cohort).
+function rateClass(r){return r>=15?'rate-good':r>=5?'rate-warn':'rate-bad';}
+// Under 28 days most leads haven't had time to close, so the rate isn't judged.
+function rateClassFor(r,nDays){return nDays>=28?rateClass(r):'muted';}
+function fmtX(x){return x.toFixed(1)+'×';}
+// Low volume, high ticket: changes are told in pounds and counts, not %.
+function deltaClause(cur,prev,noun,f){
+  if(prev===null||prev===undefined)return'';
+  if(cur===prev)return', the same as '+noun;
+  return', '+(cur>prev?'up ':'down ')+(f||fmtInt)(Math.abs(cur-prev))+' on '+noun;
+}
+function buildStory(C,P,ctx){
+  var mode=rangeMode(ctx.rangeKey), headline='', body='';
+  var cplTxt=C.cpl!==null?' at '+gbp2(C.cpl)+' a paid lead':'';
+  var leadsTxt=C.leads?plural(C.leads,'lead')+' came in'+cplTxt+'.':'No leads came in.';
+  var wonTxt=C.won?'<b>'+gbp(C.revenue)+'</b> won across '+plural(C.won,'job'):'No jobs won yet';
+  var quotes=C.quotesOpen>0?' <b>'+plural(C.quotesOpen,'quote')+' worth '+gbp(C.quotesOpenValue)+'</b> '+(C.quotesOpen===1?'is':'are')+' waiting on a decision.':' No quotes are waiting on a decision.';
+  var capNote=ctx.capped?' <span class="muted">This covers '+plural(ctx.nDays,'day')+': the report starts at launch on '+LAUNCH_TEXT+'.</span>':'';
+  if(ctx.preLaunch){headline=ctx.label;body='This period ends before the campaigns went live on <b>'+LAUNCH_TEXT+'</b>, so there is nothing to compare. '+(C.leads||C.won?'GHL holds '+plural(C.leads,'card')+' created in it and '+plural(C.won,'job')+' won in it; they pre-date A2B’s funnels.':'GHL holds no leads or wins for it, which is correct.')+' Pick <b>Month to date</b> or <b>Since launch</b>.';}
+  else if(mode==='weekSoFar'){headline='This week so far';body=plural(ctx.daysElapsed,'day')+' into the week: '+wonTxt+'. '+leadsTxt+quotes;}
+  else if(mode==='rollingShort'){headline='Last '+ctx.labelDays+' days';body=wonTxt+deltaClause(C.revenue,P&&P.revenue,'the '+ctx.nDays+' days before',gbp)+'. '+leadsTxt+quotes;}
+  else if(mode==='rolling'){headline='Rolling '+ctx.labelDays+'-day view';body=wonTxt+deltaClause(C.revenue,P&&P.revenue,'the '+ctx.nDays+' days before',gbp)+'. '+leadsTxt+(C.leads?' <b>'+C.closeRate.toFixed(1)+'%</b> of them are won so far.':'')+quotes;}
+  else if(mode==='mtd'){
+    var proj=ctx.daysElapsed>0?C.revenue/ctx.daysElapsed*ctx.daysInMonth:0;
+    // A projection off one or two £10k+ jobs is noise, so it needs 3+ wins and a full month of data.
+    var projTxt=(!ctx.capped&&C.won>=3)?' At this pace '+ctx.monthName+' ends near <b>'+gbp(proj)+'</b>.':(C.won?' Too few jobs yet to project the month.':'');
+    headline=ctx.monthName+', '+ctx.daysElapsed+' days in';
+    body=wonTxt+' so far this month'+deltaClause(C.revenue,P&&P.revenue,'the same days last month',gbp)+'.'+projTxt+' '+leadsTxt+quotes;}
+  else if(mode==='lastMonth'){headline=ctx.monthName+', final';body=ctx.monthName+' closed with '+(C.won?'<b>'+gbp(C.revenue)+'</b> won across '+plural(C.won,'job'):'no jobs won')+deltaClause(C.revenue,P&&P.revenue,ctx.prevMonthName,gbp)+'. '+leadsTxt+(C.leads?' '+C.closeRate.toFixed(1)+'% of them are won so far.':'')+(C.won?' Average won job '+gbp(C.avgJob)+'.':'');}
+  else if(mode==='ytd'||mode==='alltime'){headline=mode==='ytd'?ctx.year+', year to date':'Since launch';body=wonTxt+' from '+plural(C.leads,'lead')+(C.spend!==null?' and '+gbp(C.spend)+' of ad spend':'')+(C.roas!==null&&C.paidWon?', a <b>'+fmtX(C.roas)+'</b> return on paid leads':'')+'.'+(C.won?' Average won job '+gbp(C.avgJob)+'.':'')+quotes;}
+  else{headline='Selected period';body=wonTxt+'. '+leadsTxt+quotes;}
+  if(!ctx.preLaunch)body+=capNote;
+  // Verdict stamp. One job or one lead is not a trend: revenue only counts as
+  // down on a real base (3+ jobs before) and a real drop (25%+); close rate
+  // only counts on ranges long enough for leads to close.
+  var long=ctx.nDays>=28;
+  var revDown=!!(P&&P.won>=3&&C.revenue<P.revenue*0.75);
+  var lowClose=long&&C.leads>=10&&C.closeRate<5;
+  var noWins=long&&C.won===0&&C.leads>=10;
+  var noLeads=ctx.nDays>=7&&C.leads===0;
+  var stamp='On track',cls='good';
+  if(revDown||lowClose||noLeads){stamp='Watch';cls='warn';}
+  if((revDown&&lowClose)||noWins){stamp='Action needed';cls='bad';}
+  if(ctx.preLaunch){stamp='Before launch';cls='info';}
+  else if(ctx.early&&cls==='good'){stamp='Early days';cls='info';}
+  return{mode:mode,headline:headline,body:body,stamp:stamp,cls:cls};
+}
+
+/* ===================== render helpers ===================== */
+var OFFER_COLORS={};
+OFFER_COLORS[OFFER.o1]='#2D5FA8'; OFFER_COLORS[OFFER.o2]='#9A5BB0'; OFFER_COLORS[OFFER.o3]='#E07B2A';
+OFFER_COLORS[WEBSITE_LINE]='#2E8B57'; OFFER_COLORS[MULTIPLE]='#A8720E'; OFFER_COLORS[UNCAT]='#8A8F98';
+var CH_COLORS={Meta:'#2D5FA8',Google:'#E07B2A',Website:'#2E8B57',Referral:'#9A5BB0',Other:'#8A8F98'};
+function offerColor(n){return OFFER_COLORS[n]||'#8A8F98';}
+function dot(c){return '<span class="dot" style="background:'+c+'"></span>';}
+// Change vs the prior period, in pounds or counts with the old figure beside
+// it. A zero baseline reads "(was 0)", never an infinite percentage.
+function delHtml(cur,prev,f){
+  if(prev===null||prev===undefined)return'<span class="flat">no prior period yet</span>';
+  f=f||fmtInt;
+  if(cur===prev)return'<span class="flat">same as prior period</span>';
+  var up=cur>prev;
+  return'<span class="'+(up?'up':'down')+'">'+(up?'▲ +':'▼ −')+f(Math.abs(cur-prev))+'</span> <span class="flat">(was '+f(prev)+')</span>';
+}
+function groupChip(g,label){var c={won:'won',quoted:'quote',survey:'survey',contacting:'contact',lost:'lost','new':'new'}[g]||'pending';return '<span class="chip '+c+'">'+esc(label||GROUP_LABEL[g]||g)+'</span>';}
+// Won-date basis: the won rule's own date (or a Won Date field) is the normal
+// case and shows nothing; any fallback is marked on the row.
+var WON_RULE_NOW='status';
+function basisNote(b){
+  var primary=WON_RULE_NOW==='status'?'status set to won':'entered won stage';
+  if(!b||b==='Won Date field'||b===primary)return'';
+  var lbl={'status set to won':'marked won','entered won stage':'moved to won','last stage change':'last stage move','last update':'last update'}[b]||b;
+  return '<span class="basis" title="No won time on this card, so the date comes from its '+esc(lbl)+'">'+esc(lbl)+'</span>';
+}
+function toggleCat(i){
+  var d=document.getElementById('cd-'+i),c=document.getElementById('ch-'+i);
+  if(!d)return;
+  var open=d.style.display!=='none';
+  d.style.display=open?'none':'table-row';
+  if(c)c.textContent=open?'▸':'▾';
+}
+function showWonRest(){
+  var rest=document.getElementById('wonExtra'),btn=document.getElementById('wonExtraBtn');
+  if(rest)rest.style.display='';
+  if(btn)btn.style.display='none';
+}
+function jumpTo(id){var el=document.getElementById(id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth'});}
+
+/* ---- downloads: CSV (jobs won + revenue by offer) and PDF (print stylesheet) ---- */
+function csvEsc(v){v=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function downloadCSV(){
+  var X=window._wonExport;
+  if(!X){alert('The report is still loading. Try again in a moment.');return;}
+  var L=[];
+  L.push(['London Climate Solutions — Performance Report'+(X.demo?' (DEMO DATA)':'')]);
+  L.push(['Period',X.period]);
+  L.push(['Generated',X.generated]);
+  L.push(['Revenue won = GHL opportunity value of jobs '+(WON_RULE_NOW==='status'?'marked Won (status)':'in a won stage')+', dated by the day they were won. It is the agreed job price, not cash received.']);
+  L.push([]);
+  L.push(['REVENUE WON BY OFFER']);
+  L.push(['Offer','Jobs won','Revenue won (GBP)']);
+  X.byCat.forEach(function(r){L.push([r.category,r.completed,r.revenue.toFixed(2)]);});
+  L.push([]);
+  L.push([X.title.toUpperCase()]);
+  L.push(['Customer','GHL opportunity ID','Offer','Stage','Pipeline','Won date','Date taken from','Value (GBP)']);
+  X.rows.forEach(function(r){L.push([r.name,r.jobId,r.category,r.stage,r.pipeline,r.completed,r.basis,r.value.toFixed(2)]);});
+  L.push(['TOTAL','','','','','','',X.total.toFixed(2)]);
+  var csv='﻿'+L.map(function(row){return row.map(csvEsc).join(',');}).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='LCS-revenue-won-'+X.period.replace(/[^0-9A-Za-z]+/g,'-')+'.csv';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+}
+function downloadPDF(){showWonRest();setTimeout(function(){window.print();},60);}
+if(typeof window!=='undefined')window.onbeforeprint=showWonRest;
+
+/* ===================== render ===================== */
+function renderReport(M){
+  var C=M.C,P=M.P,s=M.story,g=M.g,pt=g.pipeline.total,hy=g.hygiene||{},v=g.velocity||{sampleSizes:{}};
+  var offers=g.offers||[], noAds=!M.ad.any, ad=M.ad;
+  var cpl=C.cpl, costWon=C.costWon;
+  function pc(a,b){return b>0?(a/b*100):null;}
+  function pcTxt(a,b){var p=pc(a,b);return p===null?'—':p.toFixed(0)+'%';}
+
+  /* ---- 1.0 headline ---- */
+  var kpi=[
+    {k:'Revenue won',v:gbp(C.revenue),d:delHtml(C.revenue,P&&P.revenue,gbp),click:'wonSection'},
+    {k:'Jobs won',v:fmtInt(C.won),d:delHtml(C.won,P&&P.won)},
+    {k:'Quoted & waiting',v:gbp(C.quotesOpenValue),d:'<span class="flat">'+plural(C.quotesOpen,'quote')+' out</span>'},
+    {k:'Leads in',v:fmtInt(C.leads),d:P?delHtml(C.leads,P.leads):(C.leads?'<span class="'+rateClassFor(C.closeRate,M.ctx.nDays)+'">'+C.closeRate.toFixed(1)+'% won so far</span>':'<span class="flat">none in this period</span>')},
+    {k:'Return on ad spend',v:dash(C.roas,fmtX),d:noAds?'<span class="flat">ad spend not connected</span>':(P&&P.roas!==null&&C.roas!==null?delHtml(C.roas,P.roas,fmtX):'<span class="flat">paid-lead revenue ÷ spend</span>')},
+  ];
+
+  /* ---- 2.0 actions ---- */
+  var acts=[], OWN_SALES='Qerim · GHL', OWN_OFFICE='LCS office · GHL';
+  var unm=hy.unmappedStages||[], tests=hy.possibleTestCards||[], unkTags=hy.unknownOfferTags||[];
+  if(unm.length)acts.push({w:0,sev:'sev-high',h:'Map '+plural(unm.length,'GHL stage')+' in the report',p:'Cards in <span class="fig">'+esc(unm.slice(0,3).join('; '))+(unm.length>3?' …':'')+'</span> show as Unmapped until A2B maps the stage by its GHL ID.',own:'A2B'});
+  if(hy.wonZeroValue>0)acts.push({w:1,sev:'sev-high',h:'Add a value to '+plural(hy.wonZeroValue,'won job'),p:'Marked won in GHL with <span class="fig">£0</span> on the card, so revenue is understated until the value is filled in.',own:OWN_SALES});
+  if(C.quotesOpen>0)acts.push({w:2,sev:'sev-high',h:'Chase '+plural(C.quotesOpen,'open quote'),p:'<span class="fig">'+gbp(C.quotesOpenValue)+'</span> quoted with no decision yet. At this ticket size one decision moves the month: call before the customer goes elsewhere.',own:OWN_SALES});
+  if(hy.quotedZeroValue>0)acts.push({w:3,sev:'sev-med',h:'Put the price on '+plural(hy.quotedZeroValue,'quoted card'),p:'Quoted in GHL but <span class="fig">£0</span> on the card, so “Quoted &amp; waiting” is understated.',own:OWN_SALES});
+  if(C.newCount>0)acts.push({w:4,sev:C.newCount>5?'sev-high':'sev-med',h:'Contact '+plural(C.newCount,'new lead'),p:'Still in New Lead with no contact logged. Speed to first call drives the close rate.',own:OWN_OFFICE});
+  if(C.survey>0)acts.push({w:5,sev:'sev-med',h:'Quote '+plural(C.survey,'booked survey','booked surveys'),p:'Survey booked but no quote yet. Offer 1 promises a written fixed price within 2 days of the survey.',own:OWN_SALES});
+  if(C.contacting>0)acts.push({w:6,sev:'sev-med',h:'Move '+plural(C.contacting,'contacted lead')+' on',p:'Sitting in a contacting stage. Book a survey or close them out so the board stays honest.',own:OWN_OFFICE});
+  var worst=g.pipeline.rows.filter(function(r){return r.allLeads>=10&&[UNCAT,MULTIPLE,WEBSITE_LINE].indexOf(r.serviceLine)<0;}).sort(function(a,b){return a.closeRate-b.closeRate;})[0];
+  if(worst&&worst.closeRate<5&&M.ctx.nDays>=28)acts.push({w:7,sev:'sev-med',h:esc(worst.serviceLine)+': '+worst.closeRate.toFixed(1)+'% won',p:plural(worst.allLeads,'lead')+', '+worst.closedWon+' won so far. Check lead quality and follow-up on this offer before more spend goes behind it.',own:'Qerim + A2B · GHL + Ads'});
+  if(hy.uncategorised>0)acts.push({w:8,sev:'sev-low',h:'Give '+plural(hy.uncategorised,'lead')+' an offer tag',p:(unkTags.length?'New offer tag(s) the report doesn’t know yet: <span class="fig">'+esc(unkTags.map(function(t){return t.tag;}).join(', '))+'</span>. A2B adds a new offer as one line. ':'')+'Leads with no offer sit in Uncategorised, so per-offer cost and close rates miss them.',own:OWN_OFFICE+' + A2B'});
+  if(hy.statusStageMismatch>0)acts.push({w:9,sev:'sev-low',h:'Line up status and stage on '+plural(hy.statusStageMismatch,'card'),p:'The GHL status (Open / Won / Lost) disagrees with the stage the card sits in. The report goes by '+(WON_RULE_NOW==='status'?'status':'stage')+'; fixing the card makes GHL and the report agree.',own:OWN_OFFICE});
+  if(hy.placeholderValues>0)acts.push({w:10,sev:'sev-low',h:'Replace placeholder values on '+plural(hy.placeholderValues,'card'),p:'Valued under £100, which looks like a placeholder. Put the real quote or job price on the card.',own:OWN_SALES});
+  if(tests.length)acts.push({w:11,sev:'sev-low',h:'Check '+plural(tests.length,'card')+' that look like tests',p:'Named like a test: <span class="fig">'+esc(tests.slice(0,3).map(function(t){return t.name;}).join(', '))+'</span>. Remove them in GHL, or ask A2B to leave them out of the report.',own:'A2B'});
+  if(!acts.length)acts.push({w:99,sev:'sev-low',h:'Nothing urgent',p:'No open quotes, untouched leads or data gaps in this period. Keep the lead flow up.',own:'—'});
+  acts.sort(function(a,b){return a.w-b.w;});
+  var actHtml=acts.slice(0,6).map(function(a){return '<div class="action '+a.sev+'"><div class="tick"></div><div><h3>'+a.h+'</h3><p>'+a.p+'</p><div class="own">Owner: '+a.own+'</div></div></div>';}).join('');
+
+  /* ---- 3.0 money by offer ---- */
+  var rbs=(g.revenueByServiceLine||[]).filter(function(r){return r.completed>0||r.revenue>0;});
+  var revMax=Math.max.apply(null,rbs.map(function(r){return r.revenue;}).concat([1]));
+  var revRows=rbs.map(function(r){var w=r.revenue>0?Math.max(3,(r.revenue/revMax)*100):0,col=offerColor(r.serviceLine);
+    return '<div class="rev-row"><span class="rev-name">'+dot(col)+esc(r.serviceLine)+'</span><span class="bar"><i style="width:'+w+'%;background:'+col+'"></i></span><span class="rev-val">'+gbp(r.revenue)+'</span><span class="rev-jobs">'+plural(r.completed,'job')+'</span></div>';}).join('');
+  var byCat=g.byCategory||[];
+  var catTotalRev=byCat.reduce(function(a,r){return a+r.revenue;},0), catTotalJobs=byCat.reduce(function(a,r){return a+r.completed;},0);
+  var catRows=byCat.map(function(r,i){
+    var has=r.customers&&r.customers.length;
+    var row='<tr'+(has?' class="catrow" onclick="toggleCat('+i+')"':'')+'><td><span class="chev" id="ch-'+i+'">'+(has?'▸':'')+'</span>'+dot(offerColor(r.category))+esc(r.category)+'</td><td class="num-strong">'+r.completed+'</td><td>'+gbp2(r.revenue)+'</td></tr>';
+    if(has){
+      var cust=r.customers.map(function(c){return '<div class="cust-row"><span class="cust-name">'+esc(c.name)+'</span><span class="cust-job">'+esc(c.stage)+' · '+esc(fmtDay(c.completed))+'</span><span class="cust-val">'+gbp2(c.value)+'</span></div>';}).join('');
+      row+='<tr class="catdetail" id="cd-'+i+'" style="display:none"><td colspan="3"><div class="custlist">'+cust+'</div></td></tr>';
+    }
+    return row;
+  }).join('')+'<tr class="total"><td>Total won</td><td>'+catTotalJobs+'</td><td>'+gbp2(catTotalRev)+'</td></tr>';
+
+  var spPO=M.spendPO;
+
+  /* ---- 4.0 pipeline ---- */
+  var pr=g.pipeline.rows.map(function(r){return '<tr><td>'+dot(offerColor(r.serviceLine))+esc(r.serviceLine)+'</td><td class="num-strong">'+fmtInt(r.allLeads)+'</td><td>'+fmtInt(r['new'])+'</td><td>'+fmtInt(r.contacting)+'</td><td>'+fmtInt(r.inSurvey)+'</td><td>'+fmtInt(r.inQuotes)+'</td><td class="num-strong" style="color:var(--good)">'+fmtInt(r.closedWon)+'</td><td class="muted">'+fmtInt(r.lost)+'</td><td class="'+rateClassFor(r.closeRate,M.ctx.nDays)+'">'+r.closeRate.toFixed(1)+'%</td></tr>';}).join('');
+  var ptRow='<tr class="total"><td>Total</td><td>'+fmtInt(pt.allLeads)+'</td><td>'+fmtInt(pt['new'])+'</td><td>'+fmtInt(pt.contacting)+'</td><td>'+fmtInt(pt.inSurvey)+'</td><td>'+fmtInt(pt.inQuotes)+'</td><td style="color:var(--good)">'+fmtInt(pt.closedWon)+'</td><td>'+fmtInt(pt.lost)+'</td><td class="'+rateClassFor(pt.closeRate,M.ctx.nDays)+'">'+pt.closeRate.toFixed(1)+'%</td></tr>';
+  if(!g.pipeline.rows.length)pr='<tr><td colspan="9" class="muted" style="text-align:center;font-family:Inter">No leads in this period.</td></tr>';
+  function convTile(label,num,den,a,b){var p=pc(num,den);return '<div class="kpi"><div class="k">'+label+'</div><div class="v">'+(p===null?'—':p.toFixed(1)+'%')+'</div><div class="d flat">'+fmtInt(num)+' '+a+' of '+fmtInt(den)+' '+b+'</div></div>';}
+  var convHtml='<div class="convgrid">'
+    +convTile('Leads → reached survey',C.reachedSurvey,C.leads,'surveyed','leads')
+    +convTile('Survey → reached quote',C.reachedQuote,C.reachedSurvey,'quoted','surveyed')
+    +convTile('Quote → won',C.cohortWon,C.reachedQuote,'won','quoted')
+    +convTile('Leads → won overall',C.cohortWon,C.leads,'won','leads')
+    +convTile('Leads lost',C.lost,C.leads,'lost','leads')
+    +'</div>';
+  var stages=(g.byStage||[]), lastPipe=null, stTot={n:0,v:0};
+  var stageRows=stages.map(function(x){
+    var head='';
+    if(x.pipeline!==lastPipe){lastPipe=x.pipeline;head='<tr class="pipehead"><td colspan="4">'+esc(x.pipeline)+'</td></tr>';}
+    stTot.n+=x.count;stTot.v+=x.value;
+    return head+'<tr><td>'+esc(x.stage)+'</td><td style="text-align:left">'+groupChip(x.group)+'</td><td class="num-strong">'+fmtInt(x.count)+'</td><td>'+gbp2(x.value)+'</td></tr>';
+  }).join('')||'<tr><td colspan="4" class="muted" style="text-align:center;font-family:Inter">No cards created in this period.</td></tr>';
+  stageRows+='<tr class="total"><td colspan="2">Total cards</td><td>'+fmtInt(stTot.n)+'</td><td>'+gbp2(stTot.v)+'</td></tr>';
+
+  /* ---- 5.0 marketing ---- */
+  var bc=g.leads.byChannel||{}, chOrder=['Meta','Google','Website','Referral','Other'];
+  Object.keys(bc).forEach(function(k){if(chOrder.indexOf(k)<0)chOrder.push(k);});
+  var NC_WHY={Meta:'Meta spend isn’t connected yet: waiting on access to LCS’s Meta ad account',Google:'Google Ads spend isn’t connected on this deployment yet'};
+  function chip(live,k){if(M.demo)return '';return live?'<span class="srcchip live" title="Pulled live from the '+(k==='Meta'?'Meta':'Google Ads')+' API just now">LIVE</span>':'<span class="srcchip off" title="'+NC_WHY[k]+'">NOT CONNECTED</span>';}
+  var liveNames=(ad.metaLive?['Meta']:[]).concat(ad.googleLive?['Google']:[]);
+  var chRows=chOrder.filter(function(k){return bc[k]||k==='Meta'||k==='Google';}).map(function(k){
+    var isPaid=k==='Meta'||k==='Google', paid=k==='Meta'?ad.fb:k==='Google'?ad.google:null, live=k==='Meta'?ad.metaLive:k==='Google'?ad.googleLive:false, n=bc[k]||0, show=isPaid&&(live||M.demo);
+    var spendCell=isPaid?(show?gbp(paid.spend):'—'):'<span class="muted">no ad spend</span>';
+    return '<tr><td>'+dot(CH_COLORS[k]||'#8A8F98')+esc(k)+(isPaid?chip(live,k):'')+'</td><td>'+spendCell+'</td><td class="num-strong">'+fmtInt(n)+'</td><td>'+(show&&n>0?gbp2(paid.spend/n):'—')+'</td><td>'+(show?fmtInt(paid.impr):'—')+'</td><td>'+(show?fmtInt(paid.clicks):'—')+'</td></tr>';
+  }).join('');
+  chRows+='<tr class="total"><td>Paid · Meta + Google</td><td>'+dash(C.spend,gbp)+'</td><td>'+fmtInt(C.paidLeads)+'</td><td>'+dash(cpl,gbp2)+'</td><td>'+(noAds?'—':fmtInt(ad.impr))+'</td><td>'+(noAds?'—':fmtInt(ad.clicks))+'</td></tr>'
+    +'<tr class="total"><td>All channels</td><td>'+dash(C.spend,gbp)+'</td><td>'+fmtInt(C.leads)+'</td><td class="muted">—</td><td></td><td></td></tr>';
+  var lpo=g.leads.paidByOffer||{}, offerNames=offers.map(function(o){return o.name;});
+  var showM=ad.metaLive||M.demo, showG=ad.googleLive||M.demo;
+  var poRows=offers.filter(function(o){return (spPO.meta[o.name]||0)+(spPO.google[o.name]||0)>0.5||lpo[o.name];}).map(function(o){var mv=spPO.meta[o.name]||0,gv=spPO.google[o.name]||0;
+    return '<tr><td>'+dot(offerColor(o.name))+esc(o.name)+'</td><td>'+(showM?gbp(mv):'—')+'</td><td>'+(showG?gbp(gv):'—')+'</td><td class="num-strong">'+gbp(mv+gv)+'</td><td>'+fmtInt(lpo[o.name]||0)+'</td><td>'+((lpo[o.name]||0)>0&&(mv+gv)>0.5?gbp2((mv+gv)/lpo[o.name]):'—')+'</td></tr>';}).join('');
+  Object.keys(lpo).filter(function(k){return offerNames.indexOf(k)<0;}).forEach(function(k){
+    poRows+='<tr><td>'+dot(offerColor(k))+esc(k)+'</td><td>—</td><td>—</td><td>—</td><td>'+fmtInt(lpo[k])+'</td><td>—</td></tr>';});
+  var unM=spPO.meta._unatt||0, unG=spPO.google._unatt||0;
+  if(unM+unG>0.5)poRows+='<tr><td>'+dot('#8A8F98')+'Unattributed</td><td>'+gbp(unM)+'</td><td>'+gbp(unG)+'</td><td>'+gbp(unM+unG)+'</td><td>—</td><td>—</td></tr>';
+  poRows+='<tr class="total"><td>Total</td><td>'+(showM?gbp(spPO.meta._total):'—')+'</td><td>'+(showG?gbp(spPO.google._total):'—')+'</td><td>'+gbp(spPO.meta._total+spPO.google._total)+'</td><td>'+fmtInt(C.paidLeads)+'</td><td>'+dash(cpl,gbp2)+'</td></tr>';
+
+  /* ---- 5.5 CPA by offer ---- */
+  var wonBy={},revBy={};(g.revenueByServiceLine||[]).forEach(function(r){wonBy[r.serviceLine]=r.completed;revBy[r.serviceLine]=r.revenue;});
+  var cpaNames=offerNames.concat([WEBSITE_LINE,MULTIPLE,UNCAT]);
+  var cpaRows=cpaNames.map(function(n){var sp=(spPO.meta[n]||0)+(spPO.google[n]||0),w=wonBy[n]||0,rv=revBy[n]||0,attributable=spPO.meta[n]!==undefined;
+      if(!(sp>0.5)&&!w)return '';
+      return '<tr><td>'+dot(offerColor(n))+esc(n)+'</td><td>'+(attributable?gbp(sp):'<span class="muted">no spend</span>')+'</td><td>'+w+'</td><td class="num-strong">'+(attributable&&w>0&&sp>0.5?gbp(sp/w):'—')+'</td><td>'+gbp(rv)+'</td><td>'+(attributable&&sp>0.5?fmtX(rv/sp):'—')+'</td></tr>';}).join('');
+  var totSpend=noAds?0:ad.spend, blended=costWon;
+  cpaRows+='<tr class="total"><td>Paid · blended</td><td>'+dash(C.spend,gbp)+'</td><td>'+C.paidWon+'</td><td>'+dash(blended,gbp)+'</td><td>'+gbp(C.paidRevenue)+'</td><td>'+dash(C.roas,fmtX)+'</td></tr>';
+
+  /* ---- 6.0 speed ---- */
+  var ss=v.sampleSizes||{};
+  function hoursOrDays(h){return h>=48?{big:(h/24).toFixed(1),unit:'days'}:{big:h.toFixed(h<10?1:0),unit:'hours'};}
+  var lc=hoursOrDays(v.avgHoursLeadToContact||0);
+  var speed=[
+    {t:'Lead → first contact',n:ss.leadToContact,big:lc.big,unit:lc.unit,ok:(v.avgHoursLeadToContact||0)<24,good:'Target: same day · on target',bad:'Target: same day · too slow'},
+    {t:'Lead → quote',n:ss.leadToQuote,big:(v.avgDaysLeadToQuote||0).toFixed(1),unit:'days',ok:(v.avgDaysLeadToQuote||0)<7,good:'Target under 7 days · on target',bad:'Target under 7 days · slipping'},
+    {t:'Lead → won',n:ss.leadToClose,big:(v.avgDaysLeadToClose||0).toFixed(1),unit:'days',ok:true,good:'Average time from enquiry to a won job',bad:''},
+  ];
+  var speedHtml=speed.map(function(x){
+    if(!x.n)return '<div class="card"><h3>'+x.t+'</h3><div class="big na">—</div><div class="bench muted">No stage history in this period</div><div class="n">Based on 0 leads</div></div>';
+    return '<div class="card"><h3>'+x.t+'</h3><div class="big">'+x.big+' <span class="unit">'+x.unit+'</span></div><div class="bench '+(x.ok?'rate-good':'rate-warn')+'">'+(x.ok?x.good:x.bad)+'</div><div class="n">Based on '+plural(x.n,'lead')+'</div></div>';
+  }).join('');
+
+  /* ---- 8.0 latest leads ---- */
+  var recent=(g.recent||[]).map(function(l){return '<tr><td>'+esc(l.name||'—')+'</td><td class="muted" style="font-family:Inter;font-size:12px">'+esc(l.offer||'—')+'</td><td class="muted" style="font-family:Inter">'+esc(l.channel||'—')+'</td><td>'+groupChip(l.group,l.stage)+'</td><td>'+esc(fmtDay(l.date))+'</td></tr>';}).join('')||'<tr><td colspan="5" class="muted" style="text-align:center;font-family:Inter">No leads in this period.</td></tr>';
+
+  /* ---- 9.0 jobs won statement ---- */
+  var wonList=[];
+  byCat.forEach(function(gr){(gr.customers||[]).forEach(function(c){wonList.push({name:c.name,jobId:c.jobId,completed:c.completed||'',basis:c.basis||'',stage:c.stage||'',pipeline:c.pipeline||'',category:gr.category,value:c.value});});});
+  wonList.sort(function(a,b){return b.value-a.value;});
+  var wonTotal=wonList.reduce(function(a,r){return a+r.value;},0), VIS=50;
+  function wonRowHtml(r){return '<tr><td style="text-align:left;font-family:Inter">'+esc(r.name)+'</td><td style="font-family:Inter;font-size:12px">'+esc(r.category)+'</td><td style="font-family:Inter;font-size:12px">'+esc(r.stage)+'</td><td class="cust-job">'+esc(fmtDay(r.completed))+basisNote(r.basis)+'</td><td class="num-strong">'+gbp2(r.value)+'</td></tr>';}
+  var wonRest=wonList.slice(VIS), wonRestSum=wonRest.reduce(function(a,r){return a+r.value;},0);
+  var wonBody='<tbody>'+wonList.slice(0,VIS).map(wonRowHtml).join('')+'</tbody>'
+    +(wonRest.length?'<tbody id="wonExtraBtn"><tr class="morebtn"><td colspan="5" onclick="showWonRest()">Show '+plural(wonRest.length,'more job')+' · '+gbp(wonRestSum)+'</td></tr></tbody><tbody id="wonExtra" style="display:none">'+wonRest.map(wonRowHtml).join('')+'</tbody>':'')
+    +'<tbody><tr class="total"><td colspan="4" style="text-align:left">Total · equals “Revenue won” at the top</td><td>'+gbp2(wonTotal)+'</td></tr></tbody>';
+  var wonTitle=(function(key,ctx,periodText){
+    if(key==='mtd')return 'Jobs won this month';
+    if(key==='lastMonth')return 'Jobs won in '+ctx.monthName;
+    if(key==='thisWeek')return 'Jobs won this week';
+    if(key==='thisYear')return 'Jobs won in '+ctx.year;
+    if(key==='allTime')return 'Jobs won since launch';
+    if(key==='custom')return 'Jobs won · '+periodText;
+    return 'Jobs won · last '+ctx.nDays+' days';
+  })(M.rangeKey,M.ctx,M.periodText);
+  window._wonExport={title:wonTitle,period:M.periodText,generated:M.generated,demo:!!M.demo,rows:wonList,total:wonTotal,
+    byCat:byCat.map(function(r){return {category:r.category,completed:r.completed,revenue:r.revenue};})};
+  var weakDated=wonList.filter(function(r){return basisNote(r.basis)!=='';}).length;
+
+  /* ---- page ---- */
+  var statusRule=WON_RULE_NOW==='status';
+  var ruleTxt=statusRule?'marked Won (status) in GHL':'in a won stage in GHL';
+  var showEarly=M.ctx.early&&!M.ctx.preLaunch&&!M.demo;
+  document.getElementById('page').innerHTML =
+  '<div class="stickybar">'
+   +'<span class="sb-brand">London Climate Solutions</span><span class="sb-doc">Performance Report</span>'
+   +'<span class="sb-rule"></span><span class="sb-period">'+M.periodText+'</span>'
+   +'<div class="rangewrap"><label class="tb-k" for="rangeSelect">Period</label><select id="rangeSelect" class="range">'+M.options+'</select>'
+   +'<span id="customWrap" class="customwrap'+(M.rangeKey==='custom'?' on':'')+'"><input type="date" id="cFrom" class="dateinput" min="'+GHL_START_DAY+'" value="'+(M.customFrom||'')+'"><span class="tb-k">to</span><input type="date" id="cTo" class="dateinput" min="'+GHL_START_DAY+'" value="'+(M.customTo||'')+'"><button id="cApply" class="applybtn">Apply</button></span></div>'
+   +'<span class="dlwrap"><button class="dlbtn" onclick="downloadCSV()" title="Download the jobs won and revenue by offer for this period as a CSV">⬇ CSV</button><button class="dlbtn" onclick="downloadPDF()" title="Opens your browser’s print dialog: choose “Save as PDF”">⬇ PDF</button></span>'
+  +'</div>'
+  +'<header class="titleblock">'
+   +'<div class="tb-cell tb-main"><div class="co">London Climate Solutions</div><div class="doc">Performance Report</div></div>'
+   +'<div class="tb-cell"><div class="tb-k">Reporting period</div><div class="tb-v">'+M.periodText+'</div><div class="tb-k" style="margin-top:10px">Compared against</div><div class="tb-v">'+M.comparedText+'</div></div>'
+   +'<div class="tb-cell"><div class="tb-k">Prepared by</div><div class="tb-v">A2B Media</div><div class="tb-k" style="margin-top:10px">Generated</div><div class="tb-v">'+M.generated+'</div></div>'
+   +'<div class="tb-row2"><div class="tb-pair"><span class="tb-k">Sources</span><span class="src sm8">GHL CRM</span> <span class="src ghl">Meta Ads</span> <span class="src ghl">Google Ads</span></div><div class="tb-pair"><span class="tb-k">Currency</span><span class="tb-v" style="margin:0">GBP</span></div></div>'
+  +'</header>'
+  +'<div class="demoflag '+(M.demo?'on':'')+'">Showing demo numbers, not London Climate Solutions’ real figures. '+esc(M.demoWhy||'')+'</div>'
+  +(M.ctx.preLaunch&&!M.demo?'<div class="infoflag"><b>Before launch.</b> This period ends before the campaigns went live on '+LAUNCH_TEXT+'. Anything shown was in GHL before A2B’s funnels started. Empty is normal here.</div>':'')
+  +(showEarly?'<div class="infoflag"><b>Early days.</b> The campaigns went live on '+LAUNCH_TEXT+'. Expect small numbers, and no comparison until a full period has run after launch. Changes are shown in pounds and counts: with a few high-value jobs, one job is not a trend.</div>':'')
+
+  +'<section><div class="sec-head"><span class="sec-num">1.0</span><h2 class="sec-title">'+s.headline+'</h2><span class="sec-note">'+(P?'Change vs previous period':'No prior period yet')+'</span></div>'
+   +'<div class="kpis">'+kpi.map(function(x){return '<div class="kpi'+(x.click?' kpi-link':'')+'"'+(x.click?' onclick="jumpTo(\''+x.click+'\')" title="Click to see the jobs behind this figure"':'')+'><div class="k">'+x.k+'</div><div class="v">'+x.v+'</div><div class="d">'+x.d+'</div></div>';}).join('')+'</div>'
+   +'<div class="verdict '+s.cls+'"><span class="stamp '+s.cls+'">'+s.stamp+'</span>'+s.body+'</div></section>'
+
+  +'<section><div class="sec-head"><span class="sec-num">2.0</span><h2 class="sec-title">Needs attention</h2><span class="sec-note">Rebuilt from live data · tick when done</span></div><div class="actions">'+actHtml+'</div></section>'
+
+  +'<section><div class="sec-head"><span class="sec-num">3.0</span><h2 class="sec-title">Where the money came from</h2><span class="src sm8">GHL</span></div>'
+   +'<div class="money-grid"><div class="card"><h3>Revenue won by offer</h3>'+(revRows||'<div class="muted">No jobs won in this period.'+(M.ctx.early?' A lead needs a survey and a quote before it can be won, so the first weeks are often empty.':'')+'</div>')+'</div>'
+   +'<div class="split"><div class="box"><div class="k">Average won job</div><div class="v">'+(C.won?gbp(C.avgJob):'—')+'</div><div class="s">'+plural(C.won,'job')+' won this period.</div></div>'
+   +'<div class="box"><div class="k">Quoted &amp; waiting</div><div class="v">'+gbp(C.quotesOpenValue)+'</div><div class="s">'+plural(C.quotesOpen,'quote')+' out from this period’s leads.'+(C.quotesOpenValue>0?' Winning half adds ~'+gbp(C.quotesOpenValue/2)+'.':'')+'</div></div>'
+   +'<div class="box" style="background:var(--warn-bg);border-color:var(--warn)"><div class="k" style="color:var(--warn)">What “revenue won” means</div><div class="s" style="margin-top:5px">The value on each card '+ruleTxt+': the agreed job price, <b>not cash received</b>. Deposits and payments aren’t tracked here.</div></div></div></div>'
+   +'<h3 class="subhead">Reconciles with GHL → Opportunities ('+(statusRule?'status: Won':'won stages')+') <span class="subhint">· click an offer to see the jobs behind it</span></h3>'
+   +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Jobs won</th><th>Revenue won</th></tr></thead><tbody>'+catRows+'</tbody></table></div>'
+   +'<div class="legend"><span><b>Offer</b> comes from the contact’s offer tag (e.g. “offer 1 - multi-room air con”), else the lead source. Website “Contact Us” enquiries with no offer tag sit in <b>Website enquiries</b>. A lead tagged with more than one offer sits in <b>Multiple offers</b>; a lead with none sits in <b>Uncategorised</b>. Nothing is reassigned by guesswork.</span></div></section>'
+
+  +'<section><div class="sec-head"><span class="sec-num">4.0</span><h2 class="sec-title">Lead to revenue pipeline</h2><span class="src sm8">GHL</span></div>'
+   +'<div class="bridge">'
+    +'<div class="bstep first"><div class="k">Ad spend</div><div class="v">'+dash(C.spend,gbp)+'</div><div class="s">'+(noAds?'not connected':(M.demo?'Meta + Google':liveNames.join(' + ')))+'</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep"><div class="k">Leads in</div><div class="v">'+fmtInt(C.leads)+'</div><div class="s">'+(cpl!==null?gbp2(cpl)+' per paid lead':fmtInt(C.paidLeads)+' from Meta + Google')+'</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep"><div class="k">Reached survey</div><div class="v">'+fmtInt(C.reachedSurvey)+'</div><div class="s">'+pcTxt(C.reachedSurvey,C.leads)+' of leads</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep"><div class="k">Reached quote</div><div class="v">'+fmtInt(C.reachedQuote)+'</div><div class="s">'+pcTxt(C.reachedQuote,C.leads)+' of leads</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep"><div class="k">Jobs won</div><div class="v">'+fmtInt(C.won)+'</div><div class="s">'+(costWon!==null?gbp2(costWon)+' per paid job':'won this period')+'</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep last"><div class="k">Revenue won</div><div class="v">'+gbp(C.revenue)+'</div><div class="s">'+(C.roas!==null?fmtX(C.roas)+' return on paid':'avg '+(C.won?gbp(C.avgJob):'—'))+'</div></div></div>'
+   +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Leads</th><th>New</th><th>Contacting</th><th>Survey booked</th><th>Quoted</th><th>Won</th><th>Lost</th><th>Close rate</th></tr></thead><tbody>'+pr+ptRow+'</tbody></table></div>'
+   +convHtml
+   +'<div class="legend"><span><b>The table</b> follows this period’s leads (cards created in the period) and shows where each one sits on the board today.</span><span><b>Close rate</b> = won ÷ leads, same leads · <span class="rate-good">15%+</span> <span class="rate-warn">5–15%</span> <span class="rate-bad">under 5%</span>. Recent leads haven’t had time to close, so short periods read low; under 28 days the rate isn’t coloured.</span>'
+   +'<span><b>Conversion tiles</b> count leads that <b>reached</b> a stage, not just those sitting in it now: a won card has been through survey and quote.</span>'
+   +'<span><b>Jobs won</b> in the bridge are dated by when they were won, so they can include leads from earlier periods.</span></div>'
+   +'<h3 class="subhead">Reconciles with GHL → Opportunities board <span class="subhint">· cards created in this period, by stage</span></h3>'
+   +'<div class="tablewrap"><table><thead><tr><th>GHL stage</th><th style="text-align:left">Counts as</th><th>Cards</th><th>Value</th></tr></thead><tbody>'+stageRows+'</tbody></table></div>'
+   +'<div class="legend"><span>Pick <b>Since launch</b> to compare this table with the GHL board, card for card. Stages are mapped by their GHL ID, so renaming a stage in GHL doesn’t break the report. A2B’s test cards are left out.</span></div></section>'
+
+  +'<section><div class="sec-head"><span class="sec-num">5.0</span><h2 class="sec-title">Marketing summary</h2><span class="src ghl">Meta + Google · GHL</span></div>'
+   +'<div class="mkt-kpis">'
+    +'<div class="kpi"><div class="k">Spend</div><div class="v">'+dash(C.spend,gbp)+'</div><div class="d">'+(noAds?'<span class="flat">not connected</span>':delHtml(C.spend,P&&P.spend,gbp))+'</div></div>'
+    +'<div class="kpi"><div class="k">Paid leads</div><div class="v">'+fmtInt(C.paidLeads)+'</div><div class="d">'+(P?delHtml(C.paidLeads,P.paidLeads):'<span class="flat">Meta + Google · '+fmtInt(C.leads)+' leads in all</span>')+'</div></div>'
+    +'<div class="kpi"><div class="k">Cost per paid lead</div><div class="v">'+dash(cpl,gbp2)+'</div><div class="d flat">spend ÷ Meta + Google leads</div></div>'
+    +'<div class="kpi"><div class="k">Cost per paid job</div><div class="v">'+dash(costWon,gbp2)+'</div><div class="d flat">spend ÷ jobs won from paid leads</div></div>'
+    +'<div class="kpi"><div class="k">Return on ad spend</div><div class="v">'+dash(C.roas,fmtX)+'</div><div class="d flat">paid-lead revenue ÷ spend</div></div></div>'
+   +'<div class="tablewrap"><table><thead><tr><th>Lead channel</th><th>Spend</th><th>Leads</th><th>Cost / lead</th><th>Impressions</th><th>Clicks</th></tr></thead><tbody>'+chRows+'</tbody></table></div>'
+   +(!ad.metaLive&&!M.demo?'<div class="legend"><span><b>Meta isn’t connected yet.</b> A2B is waiting on access to LCS’s Meta ad account. Meta leads still count above (they come from GHL); Meta spend fills in once access lands. No figure is estimated meanwhile.</span></div>':'')
+   +(noAds
+     ?'<div class="legend"><span><b>No ad spend is connected on this deployment yet.</b> Leads by channel are live from GHL. Spend, cost per lead and return fill in once the platform keys are added.</span></div>'
+     :'<h3 class="subhead">Spend by offer · per platform</h3>'
+      +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>'+dot(CH_COLORS.Meta)+'Meta Ads</th><th>'+dot(CH_COLORS.Google)+'Google Ads</th><th>Total</th><th>Paid leads</th><th>Cost / lead</th></tr></thead><tbody>'+poRows+'</tbody></table></div>'
+      +'<div class="legend"><span>Campaigns are named after the offer (e.g. “offer 1 - multi-room air con”), so spend maps straight to its offer. A campaign whose name doesn’t say its offer stays <b>Unattributed</b>: in the totals, never split by guesswork. Column totals match each platform’s spend above.</span></div>')
+   +'<div class="legend"><span><b>Lead channel</b> comes from the lead source on the card, else the contact’s tags (“google lead” and so on). <b>Website</b> and <b>Referral</b> leads have no ad spend, so cost per lead uses Meta + Google leads only.</span></div></section>'
+
+  +'<section><div class="sec-head"><span class="sec-num">5.5</span><h2 class="sec-title">Cost per job (CPA)</h2><span class="src sm8">GHL × Ads</span><span class="sec-note">attributed ad spend ÷ jobs won</span></div>'
+   +(noAds
+     ?'<div class="legend"><span>Cost per job needs ad spend, which isn’t connected on this deployment yet. Jobs won and revenue won by offer are in 3.0.</span></div>'
+     :'<div class="money-grid"><div class="card"><h3>CPA by offer</h3>'
+      +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Spend</th><th>Won</th><th>CPA</th><th>Revenue</th><th>Return</th></tr></thead><tbody>'+cpaRows+'</tbody></table></div></div>'
+      +'<div class="split"><div class="box"><div class="k">Blended cost per paid job</div><div class="v">'+dash(blended,gbp)+'</div><div class="s">ad spend ÷ '+plural(C.paidWon,'job')+' won from Meta + Google leads</div></div>'
+      +'<div class="box"><div class="k">All-in cost per paid job</div><div class="v">'+(M.agencyFee!==null&&C.paidWon>0?gbp((totSpend+M.agencyFee)/C.paidWon):'—')+'</div><div class="s">'+(M.agencyFee===null?'A2B retainer not set in the report yet, so this stays blank rather than guess.':'(ads '+gbp(totSpend)+' + agency fee '+gbp(M.agencyFee)+') ÷ '+plural(C.paidWon,'job')+' · fee pro-rated from '+gbp(AGENCY_FEE_MONTHLY)+'/month')+'</div></div>'
+      +((unM+unG)>0.5?'<div class="box"><div class="k">Unattributed spend</div><div class="v">'+gbp(unM+unG)+'</div><div class="s">campaigns with no clear offer · in blended, not per offer</div></div>':'')
+      +'<div class="box" style="background:var(--warn-bg);border-color:var(--warn)"><div class="k" style="color:var(--warn)">How to read this</div><div class="s" style="margin-top:5px">A job is won in the period it’s won, but the ad that found it may have run weeks earlier. Website enquiries and referrals have no ad spend, so they stay out of these ratios. With a few £10k+ jobs, one win swings CPA a lot: <b>per-offer CPA is directional</b>; blended is the hard number.</div></div></div></div>')
+   +'</section>'
+
+  +'<section><div class="sec-head"><span class="sec-num">6.0</span><h2 class="sec-title">How fast leads move</h2><span class="src sm8">GHL</span></div><div class="speed">'+speedHtml+'</div>'
+   +'<div class="legend"><span>Times come from GHL’s stage history: the moment a card first moved into a contacting, quoted or won stage. If the team calls first and moves the card later, the real time is shorter. Cards with no stage history are left out.</span></div></section>'
+
+  +(function(){
+    var cc=M.calls, cp=M.callsPrev;
+    var chipH=M.demo?'':(cc?'<span class="srcchip live" title="Pulled live from the GHL conversations API just now">LIVE</span>':'<span class="srcchip off" title="Call feed not connected on this deployment">OFFLINE</span>');
+    var head='<section><div class="sec-head"><span class="sec-num">6.5</span><h2 class="sec-title">CRM call activity</h2><span class="src ghl">GHL</span>'+chipH+'<span class="sec-note">calls through LCS’s CRM number</span></div>';
+    var foot='<div class="legend"><span>Only calls through LCS’s GHL number are logged. Calls made from a personal mobile don’t show here.</span></div>';
+    if(!cc)return head+'<div class="legend"><span>The call feed isn’t connected for this period. Once it is, this section shows calls made, received and answered, and talk time.</span></div>'+foot+'</section>';
+    var ansRate=cc.total>0?Math.round(cc.answered/cc.total*100):0;
+    var tiles='<div class="mkt-kpis">'
+      +'<div class="kpi"><div class="k">Calls made</div><div class="v">'+fmtInt(cc.outbound)+'</div><div class="d">'+delHtml(cc.outbound,cp&&cp.outbound)+'</div></div>'
+      +'<div class="kpi"><div class="k">Calls received</div><div class="v">'+fmtInt(cc.inbound)+'</div><div class="d">'+delHtml(cc.inbound,cp&&cp.inbound)+'</div></div>'
+      +'<div class="kpi"><div class="k">Answered</div><div class="v">'+fmtInt(cc.answered)+'</div><div class="d flat">'+ansRate+'% of all calls</div></div>'
+      +'<div class="kpi"><div class="k">Avg call length</div><div class="v">'+fmtDur(cc.avgSec)+'</div><div class="d flat">answered calls only</div></div>'
+      +'<div class="kpi"><div class="k">Total talk time</div><div class="v">'+fmtDur(cc.talkSec)+'</div><div class="d">'+delHtml(cc.talkSec,cp&&cp.talkSec,fmtDur)+'</div></div></div>';
+    var rows=(cc.byDay||[]).slice(0,14).map(function(d){return '<tr><td>'+fmtDate(dayUTC(d.d))+'</td><td>'+fmtInt(d.out)+'</td><td>'+fmtInt(d.inb)+'</td><td>'+fmtInt(d.ans)+'</td><td>'+fmtDur(d.sec)+'</td></tr>';}).join('')||'<tr><td colspan="5" class="muted">No calls logged in this period</td></tr>';
+    var tbl='<div class="tablewrap"><table><thead><tr><th>Day</th><th>Made</th><th>Received</th><th>Answered</th><th>Talk time</th></tr></thead><tbody>'+rows
+      +'<tr class="total"><td>Period total · '+fmtInt(cc.total)+' calls</td><td>'+fmtInt(cc.outbound)+'</td><td>'+fmtInt(cc.inbound)+'</td><td>'+fmtInt(cc.answered)+'</td><td>'+fmtDur(cc.talkSec)+'</td></tr></tbody></table></div>'
+      +((cc.byDay||[]).length>14?'<div class="legend"><span>Showing the 14 most recent days · the period total covers the whole range.</span></div>':'');
+    return head+tiles+tbl+foot+'</section>';
+  })()
+
+  +'<section><div class="sec-head"><span class="sec-num">7.0</span><h2 class="sec-title">Trends</h2><span class="src sm8">GHL</span></div><div class="charts2">'
+   +'<div class="chartcard"><h3>Leads by channel</h3><div class="chartbox"><canvas id="chLeads"></canvas></div></div>'
+   +'<div class="chartcard"><h3>Revenue won</h3><div class="chartbox"><canvas id="chRev"></canvas></div></div>'
+   +'</div><div class="charts2" style="margin-top:12px"><div class="chartcard"><h3>Leads by offer</h3><div class="chartbox"><canvas id="chOffer"></canvas></div></div>'
+   +'<div class="chartcard"><h3>Where this period’s leads sit now</h3><div class="chartbox"><canvas id="chStage"></canvas></div></div></div></section>'
+
+  +'<section><div class="sec-head"><span class="sec-num">8.0</span><h2 class="sec-title">Latest leads</h2><span class="src sm8">GHL</span><span class="sec-note">most recent 8</span></div>'
+   +'<div class="tablewrap"><table><thead><tr><th>Contact</th><th>Offer</th><th>Channel</th><th style="text-align:left">Stage</th><th>Received</th></tr></thead><tbody>'+recent+'</tbody></table></div></section>'
+
+  +'<section id="wonSection"><div class="sec-head"><span class="sec-num">9.0</span><h2 class="sec-title">'+esc(wonTitle)+'</h2><span class="src sm8">GHL</span><span class="sec-note">the jobs behind Revenue won · '+plural(wonList.length,'job')+'</span></div>'
+   +(wonList.length
+     ?'<div class="tablewrap"><table><thead><tr><th style="text-align:left">Customer</th><th>Offer</th><th>Stage</th><th>Won on</th><th>Value</th></tr></thead>'+wonBody+'</table></div>'
+     :'<div class="muted" style="font-family:Inter">No jobs won in this period.</div>')
+   +'<div class="legend"><span>Every job inside the <b>Revenue won</b> figure, largest first. The total matches the KPI at the top by construction.</span>'
+   +(weakDated?'<span><b>Won on</b>: '+weakDated+' of these '+plural(wonList.length,'job')+' have no '+(statusRule?'won-status time':'won-stage time')+' in GHL, so the date shown comes from the card’s last move (marked beside the date).</span>':'')+'</div></section>'
+
+  +'<div class="notes"><p><b>Reading this report.</b> Sections run in decision order: what happened (1), what to do (2), then the detail (3–9).</p>'
+   +'<p><b>Revenue won</b> = the GHL value of every card '+ruleTxt+', in the period it was won. It’s the agreed job price, not cash received.</p>'
+   +'<p><b>Two dates.</b> Leads count on the day the card was created. Revenue and jobs won count on the day the card was '+(statusRule?'marked Won':'moved into a won stage')+'. All days are UK days.</p>'
+   +'<p><b>Paid ratios.</b> Cost per lead, cost per job and return on ad spend use Meta and Google leads and jobs only. Website enquiries and referrals have no ad spend, so they count in leads and revenue but stay out of those ratios.</p>'
+   +'<p><b>Since launch.</b> The campaigns went live on '+LAUNCH_TEXT+'. Periods before that are empty on purpose. A period only gets a comparison once the one before it ran wholly after launch. Changes are shown in pounds and counts, not percentages.</p>'
+   +'<p><b>Close rate</b> = won ÷ leads for the same leads. <b>Return</b> = revenue won from paid leads ÷ ad spend, same period.</p>'
+   +'<p><b>Every write-up above is generated from the selected date range</b>. The framing changes for a week, a month in progress, a finished month or the time since launch.</p>'
+   +'<p><b>Sources.</b> Leads, pipeline, quotes and jobs won from GoHighLevel. Spend from Meta and Google. Read-only: this report never changes anything in GHL, Meta or Google.</p>'
+   +'<p><b>Prepared by A2B Media</b> for London Climate Solutions.</p></div>';
+
+  var sel=document.getElementById('rangeSelect');
+  sel.value=M.rangeKey;
+  var cw=document.getElementById('customWrap');
+  sel.addEventListener('change',function(){
+    if(this.value==='custom'){cw.classList.add('on');}
+    else{cw.classList.remove('on');go(this.value);}
+  });
+  var applyBtn=document.getElementById('cApply');
+  if(applyBtn)applyBtn.addEventListener('click',function(){applyCustom();});
+  drawCharts(M.charts);
+}
+
+/* ===================== charts ===================== */
+function daysOf(range){var out=[],d=new Date(range.start);while(d<range.end&&out.length<500){out.push(isoDay(d));d=new Date(d.getTime()+86400000);}return out;}
+// Daily up to 62 days, else weekly (weeks start Monday).
+function buckets(range){
+  var days=daysOf(range);
+  if(days.length<=62)return days.map(function(d){return {label:fmtDate(dayUTC(d)),days:[d]};});
+  var out=[],cur=null;
+  days.forEach(function(d){var dt=dayUTC(d);if(!cur||dt.getUTCDay()===1){cur={label:'w/c '+fmtDate(dt),days:[]};out.push(cur);}cur.days.push(d);});
+  return out;
+}
+function chartSeries(g,range){
+  var B=buckets(range), bdc=g.leads.byDayChannel||{}, wbd=g.wonByDay||{};
+  var chans=['Meta','Google','Website','Referral','Other'];
+  Object.keys(g.leads.byChannel||{}).forEach(function(k){if(chans.indexOf(k)<0)chans.push(k);});
+  chans=chans.filter(function(k){return (g.leads.byChannel||{})[k];});
+  var leadSets=chans.map(function(ch){return {label:ch,color:CH_COLORS[ch]||'#8A8F98',data:B.map(function(b){return b.days.reduce(function(a,d){return a+((bdc[d]||{})[ch]||0);},0);})};});
+  var rev=B.map(function(b){return b.days.reduce(function(a,d){return a+((wbd[d]||{}).value||0);},0);});
+  var won=B.map(function(b){return b.days.reduce(function(a,d){return a+((wbd[d]||{}).count||0);},0);});
+  var bo=g.leads.byOffer||{};
+  var offerRows=Object.keys(bo).map(function(k){return {name:k,n:bo[k]};}).sort(function(a,b){return b.n-a.n;}).slice(0,10);
+  var st=(g.funnel&&g.funnel.stages)||[];
+  return {labels:B.map(function(b){return b.label;}),leadSets:leadSets,rev:rev,won:won,
+    offerLabels:offerRows.map(function(r){return r.name;}),offerData:offerRows.map(function(r){return r.n;}),offerColors:offerRows.map(function(r){return offerColor(r.name);}),
+    stageLabels:st.map(function(x){return x.status;}),stageData:st.map(function(x){return x.count;}),
+    stageColors:st.map(function(x){return {'new':'#B4562B',contacting:'#8B94A0',survey:'#A8720E',quoted:'#2D5FA8',won:'#1F7A4D',lost:'#B3362E'}[x.group]||'#8A8F98';})};
+}
+var _charts=[];
+function drawCharts(cs){
+  _charts.forEach(function(c){try{c.destroy();}catch(e){}});_charts=[];
+  function empty(id,msg){var cv=document.getElementById(id);if(cv)cv.parentNode.innerHTML='<div class="chartnote">'+msg+'</div>';}
+  var totalLeads=cs.leadSets.reduce(function(a,s){return a+s.data.reduce(function(x,y){return x+y;},0);},0);
+  var totalRev=cs.rev.reduce(function(a,b){return a+b;},0);
+  if(typeof Chart==='undefined'){ // CDN blocked: simple bars so the page still reads
+    var leadsTot=cs.labels.map(function(_,i){return cs.leadSets.reduce(function(a,s){return a+s.data[i];},0);});
+    [['chLeads',leadsTot,'#2D5FA8'],['chRev',cs.rev,'#1F7A4D'],['chOffer',cs.offerData,'#E07B2A'],['chStage',cs.stageData,'#8B94A0']].forEach(function(c){
+      var cv=document.getElementById(c[0]);if(!cv)return;var mx=Math.max.apply(null,c[1].concat([1]));
+      cv.parentNode.innerHTML='<div class="fallbars">'+c[1].map(function(v){return '<i style="height:'+Math.max(3,(v/mx)*100)+'%;background:'+c[2]+'"></i>';}).join('')+'</div>';
+    });
+    return;
+  }
+  var tick={color:'#8B94A0',font:{size:9},maxRotation:0,autoSkip:true,maxTicksLimit:12};
+  var legend={labels:{color:'#5C6774',usePointStyle:true,boxWidth:8,font:{size:11}}};
+  if(totalLeads>0)_charts.push(new Chart(document.getElementById('chLeads'),{type:'bar',data:{labels:cs.labels,datasets:cs.leadSets.map(function(s){return {label:s.label,data:s.data,backgroundColor:s.color,borderRadius:2,stack:'l'};})},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:legend},scales:{x:{stacked:true,ticks:tick,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{color:'#8B94A0',precision:0},grid:{color:'#EFEDE7'}}}}}));
+  else empty('chLeads','No leads in this period');
+  if(totalRev>0)_charts.push(new Chart(document.getElementById('chRev'),{data:{labels:cs.labels,datasets:[
+      {type:'bar',label:'Revenue won (£)',data:cs.rev,backgroundColor:'#1F7A4D',borderRadius:2,yAxisID:'y'},
+      {type:'line',label:'Jobs won',data:cs.won,borderColor:'#B4562B',backgroundColor:'#B4562B',tension:.3,pointRadius:2,yAxisID:'y1'}]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:legend,tooltip:{callbacks:{label:function(c){return c.dataset.yAxisID==='y'?' '+gbp(c.parsed.y):' '+c.parsed.y+' won';}}}},
+      scales:{x:{ticks:tick,grid:{display:false}},y:{beginAtZero:true,ticks:{color:'#8B94A0',callback:function(v){return gbp(v);}},grid:{color:'#EFEDE7'}},y1:{position:'right',beginAtZero:true,ticks:{color:'#8B94A0',precision:0},grid:{display:false}}}}}));
+  else empty('chRev','No jobs won in this period');
+  if(cs.offerData.length)_charts.push(new Chart(document.getElementById('chOffer'),{type:'bar',data:{labels:cs.offerLabels,datasets:[{label:'Leads',data:cs.offerData,backgroundColor:cs.offerColors,borderRadius:2}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,ticks:{color:'#8B94A0',precision:0},grid:{color:'#EFEDE7'}},y:{ticks:{color:'#5C6774',font:{size:10}},grid:{display:false}}}}}));
+  else empty('chOffer','No leads in this period');
+  if(cs.stageData.some(function(x){return x>0;}))_charts.push(new Chart(document.getElementById('chStage'),{type:'doughnut',data:{labels:cs.stageLabels,datasets:[{data:cs.stageData,backgroundColor:cs.stageColors,borderWidth:1,borderColor:'#fff'}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'right',labels:{color:'#5C6774',usePointStyle:true,boxWidth:8,font:{size:11}}}}}}));
+  else empty('chStage','No leads in this period');
+}
+
+/* ===================== model assembly ===================== */
+var RANGES=getRanges();
+function optionsHtml(sel){
+  var order=['last3','last7','last14','last28','last30','last90','thisWeek','mtd','lastMonth','thisYear','allTime'];
+  return order.map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+RANGES[k].label+(RANGES[k].preLaunch?' (before launch)':'')+'</option>';}).join('')
+    +'<option value="custom"'+(sel==='custom'?' selected':'')+'>Custom range…</option>';
+}
+function ctxFor(key,range){
+  var today=todayUK(), mi=range.start.getUTCMonth(), DAY=86400000;
+  var daysInMonth=new Date(Date.UTC(range.start.getUTCFullYear(),mi+1,0)).getUTCDate();
+  var nDays=Math.max(1,Math.round((range.end-range.start)/DAY)); // days actually covered
+  var daysElapsed=key==='mtd'?today.getUTCDate():(key==='thisWeek'?((today.getUTCDay()+6)%7+1):nDays);
+  return {rangeKey:key,label:range.label,nDays:nDays,labelDays:range.days||nDays,monthName:MONTHS[mi],prevMonthName:MONTHS[(mi+11)%12],
+    year:range.start.getUTCFullYear(),daysElapsed:daysElapsed,daysInMonth:daysInMonth,
+    capped:!!range.capped,preLaunch:!!range.preLaunch,
+    early:Math.round((range.end-GHL_START)/DAY)<28}; // range ends within 4 weeks of launch
+}
+function buildModel(key,res){
+  var range=RANGES[key], pr=prevRange(key,range);
+  var cur=res[0], prev=res[1], demo=false, demoWhy='';
+  if(!cur||cur._fail){demo=true;demoWhy=(cur&&cur._fail)||'';cur=demoPayload(range,1);prev=pr?demoPayload(pr,0.88):null;}
+  else if(prev&&prev._fail)prev=null; // live current, prior period unavailable: deltas read "no prior period"
+  WON_RULE_NOW=(cur.rules&&cur.rules.wonRule)||'status';
+  var ad=adFor(range,demo), adPrev=pr?adFor(pr,demo):null;
+  var C=metricsFrom(cur,ad), P=prev?metricsFrom(prev,adPrev):null;
+  var ctx=ctxFor(key,range);
+  return {rangeKey:key,range:range,g:cur,C:C,P:P,ad:ad,ctx:ctx,story:buildStory(C,P,ctx),
+    spendPO:spendByPlatformOffer(ad,cur.offers||[]),agencyFee:agencyFeeFor(range),
+    charts:chartSeries(cur,range),
+    periodText:fmtPeriod(range),comparedText:pr?fmtPeriod(pr):(key==='allTime'?'—':'Nothing comparable yet'),
+    generated:new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:TZ}),
+    options:optionsHtml(key),demo:demo,demoWhy:demoWhy,
+    customFrom:(key==='custom'&&range._from)?range._from:'',customTo:(key==='custom'&&range._to)?range._to:'',
+    calls:demo?null:(_calls[rkey(range)]||null),callsPrev:(!demo&&pr)?(_calls[rkey(pr)]||null):null};
+}
+var _goSeq=0;
+function go(key){
+  var seq=++_goSeq, range=RANGES[key], pr=prevRange(key,range);
+  var none=Promise.resolve(null);
+  Promise.all([fetchGHL(range),pr?fetchGHL(pr):none,fetchAds(range),pr?fetchAds(pr):none,fetchCalls(range),pr?fetchCalls(pr):none])
+    .then(function(res){if(seq===_goSeq)renderReport(buildModel(key,res));})
+    .catch(function(e){if(seq===_goSeq)renderReport(buildModel(key,[{_fail:'The report hit an error: '+(e&&e.message)},null]));});
+}
+function applyCustom(){
+  var f=document.getElementById('cFrom').value, t=document.getElementById('cTo').value;
+  if(!f||!t){alert('Pick both a start and an end date.');return;}
+  if(t<f){var tmp=f;f=t;t=tmp;}
+  var clamped=f<GHL_START_DAY;
+  if(clamped)f=GHL_START_DAY;
+  var s=dayUTC(f), e=dayUTC(t);
+  if(!s||!e){alert('That date isn’t valid.');return;}
+  var endExcl=new Date(e.getTime()+86400000);
+  if(endExcl<=s){alert('Pick an end date after '+fmtDay(GHL_START_DAY)+'.');return;}
+  RANGES.custom={label:'Custom · '+fmtPeriod({start:s,end:endExcl}),start:s,end:endExcl,days:Math.max(1,Math.round((endExcl-s)/86400000)),capped:clamped,_from:f,_to:t};
+  go('custom');
+}
+
+/* ===================== demo data ===================== */
+/* Used ONLY when GHL can't be reached (e.g. the file opened locally, or a
+   missing client key). The page then shows a banner on every section's
+   behalf; demo figures are never blended into live ones. Shaped like LCS:
+   a handful of leads, £10–15k jobs. */
+var DEMO_OFFERS=[{name:OFFER.o1},{name:OFFER.o2},{name:OFFER.o3}];
+function demoPayload(range,f2){
+  var DAY=86400000, days=Math.max(1,Math.round((range.end-range.start)/DAY)), f=days/28*(f2||1);
+  var r=function(x){return Math.round(x*f);};
+  // per 28 days: line, new, contacting, survey, quoted, wonCohort, lost, wonInPeriod, avg job, quote each, channel
+  var base=[
+    [OFFER.o1,2,2,2,2,1,1,2,13800,12500,'Google'],
+    [OFFER.o3,2,1,1,1,0,1,1,11200,10800,'Meta'],
+    [OFFER.o2,1,1,1,1,0,0,1,14600,13900,'Google'],
+    [WEBSITE_LINE,1,1,0,1,0,0,0,0,9500,'Website'],
+    [UNCAT,1,0,0,0,0,1,0,0,0,'Other']];
+  var PAID=['Meta','Google'];
+  var tot={serviceLine:'TOTAL',allLeads:0,'new':0,contacting:0,inSurvey:0,inQuotes:0,closedWon:0,lost:0,unmapped:0,pending:0,quotedValue:0,reachedSurvey:0,reachedQuote:0};
+  var rows=[],rbs=[],byCat=[],byOffer={},paidByOffer={},byChannel={},wonByChannel={},n=0,lineCh={};
+  var paid={leads:0,won:0,rev:0};
+  base.forEach(function(b){
+    lineCh[b[0]]=b[10];
+    var x={serviceLine:b[0],'new':r(b[1]),contacting:r(b[2]),inSurvey:r(b[3]),inQuotes:r(b[4]),closedWon:r(b[5]),lost:r(b[6]),unmapped:0};
+    x.allLeads=x['new']+x.contacting+x.inSurvey+x.inQuotes+x.closedWon+x.lost;
+    x.pending=x['new']+x.contacting; x.quotedValue=x.inQuotes*b[9]; x.reachedQuote=x.inQuotes+x.closedWon; x.reachedSurvey=x.reachedQuote+x.inSurvey;
+    x.closeRate=x.allLeads?Math.round(x.closedWon/x.allLeads*1000)/10:0;
+    if(x.allLeads){
+      rows.push(x);byOffer[b[0]]=x.allLeads;byChannel[b[10]]=(byChannel[b[10]]||0)+x.allLeads;
+      if(PAID.indexOf(b[10])>=0){paidByOffer[b[0]]=x.allLeads;paid.leads+=x.allLeads;}
+    }
+    Object.keys(tot).forEach(function(k){if(k!=='serviceLine')tot[k]+=x[k];});
+    var w=r(b[7]);
+    if(w>0){
+      var cust=[];for(var i=0;i<w;i++){n++;cust.push({name:'Demo customer '+n,jobId:'demo-'+n,stage:'Won',pipeline:'Enquiries',channel:b[10],completed:isoDay(new Date(range.end.getTime()-(i*3+2)*DAY)),basis:'status set to won',value:Math.round(b[8]*(0.9+0.1*(i%3)))});}
+      var rv=cust.reduce(function(a,c){return a+c.value;},0);
+      rbs.push({serviceLine:b[0],jobs:x.allLeads,completed:w,revenue:rv});
+      byCat.push({category:b[0],jobs:x.allLeads,completed:w,revenue:rv,customers:cust});
+      var wc=wonByChannel[b[10]]=wonByChannel[b[10]]||{won:0,revenue:0};wc.won+=w;wc.revenue+=rv;
+      if(PAID.indexOf(b[10])>=0){paid.won+=w;paid.rev+=rv;}
+    }
+  });
+  rbs.sort(function(a,b){return b.revenue-a.revenue;});byCat.sort(function(a,b){return b.revenue-a.revenue;});
+  tot.closeRate=tot.allLeads?Math.round(tot.closedWon/tot.allLeads*1000)/10:0;
+  var won=byCat.reduce(function(a,c){return a+c.completed;},0), rev=byCat.reduce(function(a,c){return a+c.revenue;},0);
+  // spread each line's leads evenly over the days, so day and channel series tie to the totals
+  var byDay={},byDayChannel={},wonByDay={},dd=daysOf(range);
+  rows.forEach(function(x){for(var j=0;j<x.allLeads;j++){var d=dd[Math.min(dd.length-1,Math.floor((j+0.5)*dd.length/x.allLeads))],ch=lineCh[x.serviceLine];
+    byDay[d]=(byDay[d]||0)+1;var dc=byDayChannel[d]=byDayChannel[d]||{};dc[ch]=(dc[ch]||0)+1;}});
+  byCat.forEach(function(c){c.customers.forEach(function(x){var w=wonByDay[x.completed]=wonByDay[x.completed]||{count:0,value:0};w.count++;w.value+=x.value;});});
+  var G={'new':'New Lead','contacting':'Contacting','survey':'Survey Booked','quoted':'Quoted','won':'Won','lost':'Lost'};
+  var gk={'new':'new',contacting:'contacting',survey:'inSurvey',quoted:'inQuotes',won:'closedWon',lost:'lost'};
+  var last=isoDay(new Date(range.end.getTime()-DAY));
+  return {source:'demo',configured:true,rules:{wonRule:'status',historyStart:GHL_START_DAY,timezone:TZ},
+    totals:{jobCount:tot.allLeads,completedCount:won,completedRevenue:rev,quotedValue:tot.quotedValue,quoteCount:tot.inQuotes,quotesSent:tot.reachedQuote,avgJobValue:won?Math.round(rev/won):0,wonZeroValue:0,
+      paidLeads:paid.leads,paidWon:paid.won,paidRevenue:paid.rev},
+    funnel:{stages:Object.keys(G).map(function(k){return {status:G[k],group:k,count:tot[gk[k]],value:0};})},
+    revenueByServiceLine:rbs,byCategory:byCat,pipeline:{rows:rows,total:tot},
+    byStage:Object.keys(G).map(function(k){return {pipeline:'Enquiries',stageId:'demo-'+k,stage:G[k],group:k,count:tot[gk[k]],value:k==='quoted'?tot.quotedValue:0};}).filter(function(x){return x.count;}),
+    leads:{total:tot.allLeads,byChannel:byChannel,byDay:byDay,byDayChannel:byDayChannel,byOffer:byOffer,paidByOffer:paidByOffer},
+    wonByChannel:wonByChannel,offers:DEMO_OFFERS,paidChannels:PAID,wonByDay:wonByDay,
+    velocity:{avgHoursLeadToContact:3.5,avgDaysLeadToQuote:4.2,avgDaysLeadToClose:16.5,sampleSizes:{leadToContact:tot.allLeads,leadToQuote:tot.reachedQuote,leadToClose:won}},
+    recent:tot.allLeads?[{name:'Demo lead A',offer:OFFER.o1,channel:'Google',stage:'New Lead',group:'new',date:last},{name:'Demo lead B',offer:OFFER.o3,channel:'Meta',stage:'Survey Booked',group:'survey',date:last}]:[],
+    hygiene:{wonWithoutWonDate:0,wonZeroValue:0,placeholderValues:0,quotedZeroValue:0,multipleOffers:0,uncategorised:0,unknownOfferTags:[],unmappedStages:[],statusStageMismatch:0,possibleTestCards:[]}};
+}
+function demoAd(range){
+  var days=Math.max(1,Math.round((range.end-range.start)/86400000)), m=30*days, gg=30*days;
+  return {fb:{spend:m,impr:Math.round(m*70),clicks:Math.round(m*1.8)},google:{spend:gg,impr:Math.round(gg*25),clicks:Math.round(gg*1.4)},spend:m+gg,impr:Math.round(m*70+gg*25),clicks:Math.round(m*1.8+gg*1.4),metaLive:true,googleLive:true,any:true,
+    campaigns:[{name:'Offer 3 · Winter booking, spring slot · Lead Form',spend:m,platform:'meta'},{name:'offer 1 - multi-room air con',spend:gg*0.6,platform:'google'},{name:'offer 2 - period home cooling',spend:gg*0.4,platform:'google'}]};
+}
+
+/* ---- boot ---- */
+go('mtd');
+</script>
+</body>
+</html>
