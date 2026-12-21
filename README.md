@@ -4,7 +4,7 @@ A2B's executive report for London Climate Solutions (LCS). One page
 (`report.html`) fed by three read-only serverless functions on Vercel.
 
 LCS works a lead in GoHighLevel (GHL) until it is **Qualified**, then moves it
-to **ServiceM8** (tag `moved to servicem8`), where the survey, quote, job and
+to **ServiceM8** (stage "Moved to ServiceM8", tag `moved to servicem8`), where the survey, quote, job and
 invoice live. So: leads, channels, offers and the pipeline up to Qualified come
 from GHL; quotes, jobs won and revenue come from ServiceM8 jobs linked back to
 the GHL lead. Ad spend comes live from Meta and Google.
@@ -49,7 +49,7 @@ received. `REVENUE_BASIS` in `lib/lcs-config.js` picks the headline:
   report; lags installs by weeks).
 
 Both figures are in the payload (`sm8.sold`, `sm8.completed`) whichever is
-the headline. **D1 is open**: Alex to confirm which one LCS treats as revenue.
+the headline. **D1 decided 21 Dec 2026: `sold`.**
 
 **A2B leads only (D8).** A job counts only if its GHL lead was created on or
 after 4 Dec 2026. Jobs for older enquiries, or for customers not in GHL at
@@ -74,12 +74,15 @@ payload, recon or debug output (the fixture test checks this).
 |---|---|
 | Enquiries | New |
 | Contacted | Contacted |
-| Qualified (moved to ServiceM8) | Qualified |
+| Qualified, Moved to ServiceM8 | Qualified |
 | Dead Lead, Lost/Nurture, Archived | Lost |
 
 Mapped by stage ID in `STAGE_GROUP`. The GHL stage decides these four columns
 because LCS leaves every card's status open. Once a lead has a ServiceM8 job,
 the job decides the rest: quote sent → Quoted; Work Order or Completed → Won;
+an open Quote job with no quote sent stays Qualified (ServiceM8 sets
+`quote_date` on every job created in Quote status, so it is not proof a quote
+went out: only `quote_sent` is);
 every job Unsuccessful → Lost. A job beats GHL (a Dead Lead card with a won
 job counts as won, and is flagged). A card set to Won in GHL with no job
 counts as quoted, flagged, never as revenue.
@@ -128,9 +131,10 @@ funnel lead gets the tag `google lead` plus its offer tag, and Source `google`.
 | `offer 1 - multi-room air con` | Multi-room air con |
 | `offer 2 - period home cooling` | Period home cooling |
 | `offer 3 - winter booking spring slot` | Winter booking, spring slot |
+| `offer - free first annual service` (Meta lead form, Source "Free First Annual Service") | Free first annual service |
 | none, channel Website | Website enquiries |
 | two or more offer tags | Multiple offers |
-| none, or an unknown `offer N …` tag | Uncategorised (unknown tags are listed in hygiene) |
+| none, or an unknown tag starting `offer` | Uncategorised (unknown tags are listed in hygiene) |
 
 A new offer (e.g. finance) is one line in `OFFERS` in `lib/lcs-config.js` and
 one in `OFFER` in `report.html`. Until then its leads sit in Uncategorised,
@@ -147,8 +151,11 @@ but stay out of those ratios.
 ### Test cards
 
 Left out by ID (`TEST_OPPORTUNITY_IDS`): `aXFl3B8pNUKlYF8kRGHH`,
-`d5RzrQeEuXkQ0ulSiiVP` (14 Dec, Google offer 1) and `xsWmWq5I2g7wW2qWJa3y`
-(14 Nov). Cards named like a test are flagged, not dropped.
+`d5RzrQeEuXkQ0ulSiiVP` (14 Dec, Google offer 1), `xsWmWq5I2g7wW2qWJa3y`
+(14 Nov), and the four 21 Dec Google funnel tests `RNzQWWXUC6grlELD8WzO`,
+`m0gNUYZwycW5NBRcVT1k`, `tTMxl6YhE1FjP684isVq`, `yRKwJb3vsaZ5P33wRDpv`
+(named after the offer, all three offer tags). Cards named like a test are
+flagged, not dropped.
 
 ### Adding a stage in GHL
 
@@ -197,12 +204,12 @@ a row.
 
 | # | Item | State |
 |---|---|---|
-| D1 | Revenue source and definition | source decided: ServiceM8. Open: `sold` (work order) or `completed` as the headline (built as `sold`) |
+| D1 | Revenue source and definition | decided: ServiceM8, `sold` (work order date) as the headline (21 Dec) |
 | D2 | PIT + location ID in Vercel env | done |
-| D3 | Pipelines + stage map | done from the live pull (one pipeline, six stages) |
+| D3 | Pipelines + stage map | done from the live pull (one pipeline, seven stages; "Moved to ServiceM8" added 21 Dec) |
 | D4 | Offer tags | confirmed on live cards: Google `google lead` + offer tag; Meta `meta lead` + offer tag + area tag; website source "Contact us form" / "Website" |
 | D5 | Won rule | not needed: ServiceM8 decides won |
 | D6 | Lead sheet ID | optional cross-check only; spend comes from the ad APIs |
 | D8 | Launch date | 4 Dec 2026, A2B's funnels only (decided) |
 | D9 | A2B retainer | open: the all-in CPA tile stays blank until set |
-| D10 | ServiceM8 API key | open: Alex to add `SERVICEM8_API_KEY` in Vercel |
+| D10 | ServiceM8 API key | done (21 Dec), Production only |

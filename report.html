@@ -384,7 +384,7 @@ function adFor(range,demo){
    4. Nothing recognisable: Unattributed (in the totals, never in an offer).
    Offer names must match lib/lcs-config.js. A 4th offer (e.g. finance) is one
    line here and one line there; until then its spend shows as Unattributed. */
-var OFFER = {o1:'Multi-room air con', o2:'Period home cooling', o3:'Winter booking, spring slot'};
+var OFFER = {o1:'Multi-room air con', o2:'Period home cooling', o3:'Winter booking, spring slot', o4:'Free first annual service'};
 var WEBSITE_LINE='Website enquiries', MULTIPLE='Multiple offers', UNCAT='Uncategorised';
 var CAMPAIGN_OVERRIDES=[];
 function attributeCampaign(name){
@@ -396,6 +396,7 @@ function attributeCampaign(name){
   if(/multi.?room/.test(s))return one('o1');
   if(/period/.test(s))return one('o2');
   if(/winter|spring/.test(s))return one('o3');
+  if(/annual.?service/.test(s))return one('o4');
   return {type:'unatt'};
 }
 // Spread a set of campaign rows across the offers. Returns {<offer>:£, _unatt, _total}.
@@ -768,7 +769,7 @@ function renderReport(M){
    +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Leads</th><th>New</th><th>Contacted</th><th>Qualified</th><th>Quoted</th><th>Won</th><th>Lost</th><th>Close rate</th></tr></thead><tbody>'+pr+ptRow+'</tbody></table></div>'
    +convHtml
    +'<div class="legend"><span><b>The table</b> follows this period’s leads (cards created in the period) and shows where each one sits on the board today.</span><span><b>Close rate</b> = won ÷ leads, same leads · <span class="rate-good">15%+</span> <span class="rate-warn">5–15%</span> <span class="rate-bad">under 5%</span>. Recent leads haven’t had time to close, so short periods read low; under 28 days the rate isn’t coloured.</span>'
-   +'<span><b>Stages.</b> New, Contacted and Qualified come from the GHL board; Lost is Dead Lead, Lost/Nurture or Archived. '+(REV_SM8?'Once a lead is in ServiceM8, its job decides the rest: quote sent → Quoted, Work Order or Completed → Won, Unsuccessful → Lost.'+(C.revOn?'':' <b>ServiceM8 isn’t connected yet</b>, so Quoted and Won stay empty and conversion past Qualified isn’t shown.'):'')+'</span>'
+   +'<span><b>Stages.</b> New, Contacted and Qualified come from the GHL board (Qualified includes Moved to ServiceM8); Lost is Dead Lead, Lost/Nurture or Archived. '+(REV_SM8?'Once a lead is in ServiceM8, its job decides the rest: quote sent → Quoted, Work Order or Completed → Won, Unsuccessful → Lost.'+(C.revOn?'':' <b>ServiceM8 isn’t connected yet</b>, so Quoted and Won stay empty and conversion past Qualified isn’t shown.'):'')+'</span>'
    +'<span><b>Conversion tiles</b> count leads that <b>reached</b> a stage, not just those sitting in it now: a won job has been through qualified and quoted.</span>'
    +'<span><b>Jobs won</b> in the bridge are dated by when they were won, so they can include leads from earlier periods (from launch on).</span></div>'
    +'<h3 class="subhead">Reconciles with GHL → Opportunities board <span class="subhint">· cards created in this period, by stage</span></h3>'

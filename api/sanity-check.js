@@ -82,6 +82,11 @@ function tel(v) {
   return d.length >= 10 ? d.slice(d.length - 10) : '';
 }
 const live = (x) => !(x.active === 0 || x.active === '0');
+// A quote counts as sent only on ServiceM8's quote_sent flag, or once the job
+// went on to Work Order or Completed. quote_date alone is not proof: ServiceM8
+// sets it on every job created in Quote status.
+const sentOrWon = (j) => j.quote_sent === true || j.quote_sent === 1 || j.quote_sent === '1'
+  || ['work order', 'completed'].includes(String(j.status || '').trim().toLowerCase());
 /** jobUuid → raw GHL opportunity (or null), by the documented link rule. */
 function linkJobs(rawOpps, d) {
   const em = {}, ph = {};
@@ -264,6 +269,15 @@ module.exports = async (req, res) => {
           `${s8.jobsInRange} jobs: ${s8.linkedA2B} A2B leads, ${s8.linkedPreLaunch} older leads, ${s8.notLinked} no GHL lead`);
         const ids = (p.recon.revenueRows || []).map((x) => x.jobId);
         add(`${L}: no job counted twice`, new Set(ids).size === ids.length, `${ids.length} revenue job(s)`);
+        // Leads that reached a quote: a sent (or won) ServiceM8 job, or GHL status Won.
+        // Only valid while GHL has no quote/won stage of its own, which is LCS's board.
+        const ghlQuoteStages = Object.values(CFG.STAGE_GROUP).some((g) => g === 'quoted' || g === 'won') || CFG.LOST_AFTER_QUOTE_STAGES.length;
+        if (!ghlQuoteStages) {
+          const sentLead = new Set(liveJobs.filter((j) => link[j.uuid] && sentOrWon(j)).map((j) => link[j.uuid].id));
+          const q = leads.filter((o) => sentLead.has(o.id) || String(o.status || '').toLowerCase() === 'won').length;
+          add(`${L}: quotes sent == leads with a sent or won ServiceM8 job (quote_date alone doesn't count)`, p.totals.quotesSent === q,
+            `${p.totals.quotesSent} vs ${q}`);
+        }
       }
 
       // every breakdown sums back to its total

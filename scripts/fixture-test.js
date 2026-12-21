@@ -107,7 +107,9 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
   // ======================= LCS live shape, shipped config ===================
   state.board = 'lcs';
   const L = fx.LCS;
-  const testIds = ['aXFl3B8pNUKlYF8kRGHH', 'd5RzrQeEuXkQ0ulSiiVP', 'xsWmWq5I2g7wW2qWJa3y'];
+  // Every test card Alex confirmed (15 and 21 Dec), listed here independently of the config.
+  const testIds = ['aXFl3B8pNUKlYF8kRGHH', 'd5RzrQeEuXkQ0ulSiiVP', 'xsWmWq5I2g7wW2qWJa3y',
+    'RNzQWWXUC6grlELD8WzO', 'm0gNUYZwycW5NBRcVT1k', 'tTMxl6YhE1FjP684isVq', 'yRKwJb3vsaZ5P33wRDpv'];
   const kept = L.cards.filter((o) => !testIds.includes(o.id));
   const sinceLaunch = kept.filter((o) => ukDay(Date.parse(o.createdAt)) >= '2026-12-04');
 
@@ -125,6 +127,7 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
     state.extraStage = false;
   }
 
+  const byIdE = (id, p) => p.recon.rows.find((x) => x.id === id) || {};
   console.log('\nE · LCS board, shipped config, no ServiceM8 key');
   {
     const app = load();
@@ -133,7 +136,10 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
     ok(r.statusCode === 200 && p.revenueSource === 'servicem8' && p.revenueConnected === false, 'payload says revenue is NOT CONNECTED (revenueConnected:false)');
     ok(p.sm8 && p.sm8.configured === false, 'sm8 block says not configured');
     ok(p.totals.completedCount === 0 && p.totals.completedRevenue === 0 && !p.recon.revenueRows.length, 'no revenue invented while ServiceM8 is missing');
-    ok(p.debug.testExcluded.length === 3 && testIds.every((id) => !p.recon.rows.some((x) => x.id === id)), 'the 3 test cards are excluded by id');
+    ok(p.debug.testExcluded.length === testIds.length && testIds.every((id) => !p.recon.rows.some((x) => x.id === id)), `the ${testIds.length} test cards are excluded by id`);
+    ok(byIdE('m-ffas', p).offer === 'Free first annual service', 'Meta lead form "offer - free first annual service" → its own offer line');
+    ok(byIdE('m-newoffer', p).offer === 'Uncategorised' && p.hygiene.unknownOfferTags.some((x) => x.tag === 'offer - boiler swap'), 'an unlisted "offer - …" tag → Uncategorised and named in unknownOfferTags');
+    ok(byIdE('q-m8-nojob', p).group === 'survey' && byIdE('q-m8-nojob', p).stage === 'Moved to ServiceM8', '"Moved to ServiceM8" stage → Qualified group');
     ok(p.totals.jobCount === sinceLaunch.length, `since-launch leads ${p.totals.jobCount} == ${sinceLaunch.length}`);
     const byId = Object.fromEntries(p.recon.rows.map((x) => [x.id, x]));
     ok(byId['L0'].channel === 'Meta' && byId['L0'].offer === 'Winter booking, spring slot', 'Meta lead (offer source, meta lead tag) → Meta, offer 3');
@@ -165,7 +171,8 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
     ok(byId['q-completed'].group === 'won' && rev['q-completed:14200'] && rev['q-completed:14200'].basis === 'work order date', 'email match (case-insensitive) → won, dated by work order date');
     ok(byId['q-workorder'].group === 'won' && byId['q-workorder'].jobs[0].includes('via phone'), '"+44 (0)7700 900002" matches "07700900002" → won via phone');
     ok(byId['q-quoted'].group === 'quoted' && byId['q-quoted'].value === 11800 && byId['q-quoted'].jobs.length === 1, 'quote sent → quoted at the quote value; the deleted job is ignored');
-    ok(byId['q-survey'].group === 'survey', 'job with no quote sent → still Qualified');
+    ok(byId['q-survey'].group === 'survey' && byId['q-survey'].reachedQuote === false, 'Quote job with a quote_date but not sent → still Qualified, not counted as quoted');
+    ok(byId['q-quoted'].reachedQuote === true && byId['q-lost'].reachedQuote === true, 'sent quote (open or Unsuccessful) → reached quote');
     ok(byId['q-lost'].group === 'lost', 'Unsuccessful job → lost');
     ok(byId['q-two-jobs'].group === 'won' && rev['q-two-jobs:9800'] && !rev['q-two-jobs:3200'], 'two jobs: the won one is revenue, the open quote is not');
     ok(byId['q-company'].group === 'won', 'matched through the client contact');

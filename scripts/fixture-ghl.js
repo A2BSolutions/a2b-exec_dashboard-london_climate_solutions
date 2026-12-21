@@ -106,9 +106,10 @@ const LS = {
   enq: '922a5444-56b2-4729-8575-34e7eb5fb819', con: '3da5caa9-59d2-48bf-98dd-6ef7ff0cf77e',
   qual: 'd278c10c-f28d-4b80-882a-4aac235c5b5b', dead: '1968d6a9-7e60-4f42-8c79-0969283cfefd',
   nurt: 'ce5d549a-bb3e-4e8f-90a1-4deef4cf90c7', arch: '77a559f9-4a60-4da7-b3c3-7659b7a6334a',
+  m8: '62d5a8bf-4ae7-40ab-8ea3-3646bb4777b4', // "Moved to ServiceM8", added on the live board by 21 Dec
 };
 const LCS_PIPES = [{ id: LCS_PIPE, name: 'LCS Customer Pipeline', stages: [
-  { id: LS.enq, name: 'Enquiries' }, { id: LS.con, name: 'Contacted' }, { id: LS.qual, name: 'Qualified' },
+  { id: LS.enq, name: 'Enquiries' }, { id: LS.con, name: 'Contacted' }, { id: LS.qual, name: 'Qualified' }, { id: LS.m8, name: 'Moved to ServiceM8' },
   { id: LS.dead, name: 'Dead Lead' }, { id: LS.nurt, name: 'Lost/Nurture' }, { id: LS.arch, name: 'Archived' }] }];
 const EXTRA_STAGE = { id: 'new-stage-added-in-ghl', name: 'Survey Booked' };
 const LTAG = { 1: 'offer 1 - multi-room air con', 2: 'offer 2 - period home cooling', 3: 'offer 3 - winter booking spring slot' };
@@ -146,9 +147,10 @@ function buildLcs() {
   Q('q-completed', 'Completed Job', 0, { email: 'done@example.test', phone: '07700 900001' });
   Q('q-workorder', 'Work Order Job', 1, { email: '', phone: '07700900002' });           // phone-only lead
   Q('q-quoted', 'Quote Sent', 1, { email: 'quoted@example.test', phone: '07700 900003' });
-  Q('q-survey', 'Quote Not Sent', 2, { email: 'survey@example.test', phone: '' });
+  Q('q-survey', 'Quote Not Sent', 2, { email: 'survey@example.test', phone: '', stage: LS.m8 });
   Q('q-lost', 'Unsuccessful', 2, { email: 'lost@example.test', phone: '' });
-  Q('q-two-jobs', 'Two Jobs', 3, { email: 'two@example.test', phone: '' });
+  Q('q-two-jobs', 'Two Jobs', 3, { email: 'two@example.test', phone: '', stage: LS.m8 });
+  Q('q-m8-nojob', 'Moved No Job', 3, { email: 'm8nojob@example.test', phone: '', stage: LS.m8 });
   Q('q-nojob', 'Qualified No Job', 3, { email: 'nojob@example.test', phone: '07700 900007' });
   Q('q-company', 'Client Contact Match', 4, { email: 'client@example.test', phone: '' });
   Q('q-ghl-won', 'Won In GHL Only', 4, { email: 'ghlwon@example.test', status: 'won', value: 12000 });
@@ -165,6 +167,13 @@ function buildLcs() {
   // The three test cards Alex listed (excluded by id).
   for (const id of ['aXFl3B8pNUKlYF8kRGHH', 'd5RzrQeEuXkQ0ulSiiVP']) lcard({ id, name: 'Funnel Check', created: dd(at(10)), stage: LS.enq, tags: ['google lead', LTAG[1]], source: 'google', email: 'qa@example.test' });
   lcard({ id: 'xsWmWq5I2g7wW2qWJa3y', name: 'Funnel Check', created: Date.parse('2026-11-14T10:00:00Z'), stage: LS.enq, email: 'qa@example.test' });
+  // The four 21 Dec funnel tests (excluded by id): named after the offer, all three offer tags.
+  for (const [id, k] of [['RNzQWWXUC6grlELD8WzO', 1], ['m0gNUYZwycW5NBRcVT1k', 2], ['tTMxl6YhE1FjP684isVq', 3], ['yRKwJb3vsaZ5P33wRDpv', 3]]) {
+    lcard({ id, name: LTAG[k], created: dd(at(11)), stage: LS.enq, tags: ['google lead', LTAG[1], LTAG[2], LTAG[3]], source: 'google', email: 'qa2@example.test' });
+  }
+  // Meta lead-form offer with no number, and an offer tag nobody has listed yet.
+  lcard({ id: 'm-ffas', name: 'Annual Service Lead', created: dd(at(5)), stage: LS.con, tags: ['meta lead', 'offer - free first annual service', 'richmond'], source: 'Free First Annual Service', email: 'ffas@example.test' });
+  lcard({ id: 'm-newoffer', name: 'New Offer Lead', created: dd(at(5)), stage: LS.enq, tags: ['meta lead', 'offer - boiler swap'], source: '', email: 'newoffer@example.test' });
 
   // ServiceM8 side.
   const jobs = [], jc = [], cc = [];
@@ -189,7 +198,7 @@ function buildLcs() {
   job({ day: 1, status: 'Work Order', mobile: '+44 (0)7700 900002', quoteSent: 1, quoteAt: t(1), woAt: t(2), value: 12500 });
   job({ day: 1, status: 'Quote', email: 'quoted@example.test', quoteSent: 1, quoteAt: t(2), value: 11800 });
   job({ day: 1, status: 'Quote', email: 'quoted@example.test', active: 0, value: 99999 }); // deleted in ServiceM8
-  job({ day: 2, status: 'Quote', email: 'survey@example.test', quoteSent: 0, value: 0 });
+  job({ day: 2, status: 'Quote', email: 'survey@example.test', quoteSent: 0, quoteAt: t(2), value: 0 }); // live: quote_date is set on every new Quote job
   job({ day: 2, status: 'Unsuccessful', email: 'lost@example.test', quoteSent: 1, quoteAt: t(2), doneAt: t(3), value: 10400 });
   job({ day: 3, status: 'Completed', email: 'two@example.test', quoteSent: 1, quoteAt: t(3), woAt: t(3, 16), doneAt: t(4), value: 9800 });
   job({ day: 3, status: 'Quote', email: 'two@example.test', quoteSent: 1, quoteAt: t(4), value: 3200 });
