@@ -243,7 +243,7 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
     ok(!byId['e-test-by-id'], 'test card listed by ID is excluded');
     ok(p.hygiene.possibleTestCards.some((x) => x.id === 'e-named-test'), 'test-looking card is flagged, not dropped');
     ok(byId['e-multi'].offer === 'Multiple offers', 'two offer tags → Multiple offers');
-    ok(byId['e-finance'].offer === 'Uncategorised' && p.hygiene.unknownOfferTags.some((t) => t.tag === 'offer 4 - finance'), 'unknown "offer 4" tag → Uncategorised + listed in hygiene');
+    ok(byId['e-finance'].offer === 'Uncategorised' && p.hygiene.unknownOfferTags.some((t) => t.tag === 'offer 5 - finance'), 'unknown "offer 5" tag → Uncategorised + listed in hygiene');
     ok(byId['o3'].offer === 'Website enquiries' && byId['o3'].channel === 'Website', 'website Contact Us lead → Website enquiries line, Website channel');
     ok(byId['o0'].offer === 'Multi-room air con' && byId['o0'].channel === 'Google', 'offer 1 tag + google → Multi-room air con, Google');
     ok(byId['o2'].offer === 'Winter booking, spring slot' && byId['o2'].channel === 'Meta', 'offer 3 tag + facebook source → Winter booking, Meta');

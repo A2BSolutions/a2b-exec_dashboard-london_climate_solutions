@@ -82,7 +82,7 @@ function buildFixture(n) {
   out.push(card({ id: 'e-prelaunch-lead', name: 'Old Enquiry', created: Date.parse('2026-11-30T23:59:00Z'), stage: 's-con', source: 'Website Contact Us' }));
   out.push(card({ id: 'e-prelaunch-won', name: 'Early Bird', created: Date.parse('2026-11-28T09:00:00Z'), stage: 's-won', status: 'won', wonAt: d(Math.min(3, lastDay)), value: 15000, tags: ['google lead', TAG[1]], source: 'google' }));
   out.push(card({ id: 'e-multi', name: 'Two Offers', created: d(1), stage: 's-new', tags: ['google lead', TAG[1], TAG[2]], source: 'google' }));
-  out.push(card({ id: 'e-finance', name: 'Finance Lead', created: d(2), stage: 's-new', tags: ['offer 4 - finance'], source: 'facebook' }));
+  out.push(card({ id: 'e-finance', name: 'Finance Lead', created: d(2), stage: 's-new', tags: ['offer 5 - finance'], source: 'facebook' }));
   out.push(card({ id: 'e-open-in-won', name: 'Open In Won Stage', created: d(2), stage: 's-won', value: 13000, tags: [TAG[3]], source: 'facebook' }));
   out.push(card({ id: 'e-won-in-quoted', name: 'Won In Quote Stage', created: d(1), stage: 's-quo', status: 'won', wonAt: d(Math.min(2, lastDay), 15), stageHistoryWon: false, value: 14500, tags: ['google lead', TAG[2]], source: 'google' }));
   out.push(card({ id: 'e-won-zero', name: 'Zero Value Win', created: d(0), stage: 's-won', status: 'won', wonAt: d(Math.min(1, lastDay)), value: 0, tags: ['google lead', TAG[1]], source: 'google' }));

@@ -137,7 +137,7 @@ funnel lead gets the tag `google lead` plus its offer tag, and Source `google`.
 | `offer 1 - multi-room air con` | Multi-room air con |
 | `offer 2 - period home cooling` | Period home cooling |
 | `offer 3 - winter booking spring slot` | Winter booking, spring slot |
-| `offer - free first annual service` (Meta lead form, Source "Free First Annual Service") | Free first annual service |
+| `offer - free first annual service` or `offer 4 …` (Meta lead form, Source "Free First Annual Service"; Meta campaign "Offer 4") | Free first annual service |
 | none, channel Website | Website enquiries |
 | two or more offer tags | Multiple offers |
 | none, or an unknown tag starting `offer` | Uncategorised (unknown tags are listed in hygiene) |
@@ -185,7 +185,7 @@ GHL_PIT                      read-only Private Integration Token (Sensitive)
 GHL_LOCATION_ID              LCS sub-account id
 CLIENT_TOKENS                lcs-<6 hex>
 SERVICEM8_API_KEY            LCS's ServiceM8 API key (Sensitive). Missing = revenue NOT CONNECTED
-META_ACCESS_TOKEN            + META_AD_ACCOUNT_IDS   (pending: leg ships NOT CONNECTED)
+META_ACCESS_TOKEN            + META_AD_ACCOUNT_IDS   (account 1464289855725956 set 21 Dec; token: System User with ads_read)
 GOOGLE_ADS_DEVELOPER_TOKEN / _CLIENT_ID / _CLIENT_SECRET /
 GOOGLE_ADS_REFRESH_TOKEN / _LOGIN_CUSTOMER_ID / _CUSTOMER_ID / _API_VERSION
 ```
