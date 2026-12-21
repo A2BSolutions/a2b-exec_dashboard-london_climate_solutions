@@ -221,9 +221,9 @@ let FIX = buildFixture(process.env.FIXTURE_CARDS ? Number(process.env.FIXTURE_CA
 const LCS = buildLcs();
 function resp(body, status) {
   const st = status || 200;
-  return { ok: st < 300, status: st, json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) };
+  return { ok: st < 300, status: st, headers: { get: () => null }, json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) };
 }
-const state = { handlers: {}, duplicateAcrossPages: false, board: 'generic', extraStage: false, sm8Fail: false, sm8RejectFilter: false };
+const state = { handlers: {}, duplicateAcrossPages: false, board: 'generic', extraStage: false, sm8Fail: false, sm8RejectFilter: false, ssoWall: false };
 const cardsNow = () => (state.board === 'lcs' ? LCS.cards : FIX);
 const pipesNow = () => {
   if (state.board !== 'lcs') return PIPES;
@@ -268,6 +268,10 @@ async function fakeFetch(url, opts) {
     return r ? resp(r()) : resp({ message: 'not in fixture' }, 404);
   }
   if (u.host === 'lcs.test') {
+    // Vercel's login wall on a protected domain: a 302 to vercel.com/sso-api.
+    if (state.ssoWall && !(opts && opts.headers && opts.headers['x-vercel-protection-bypass'])) {
+      return { ok: false, status: 302, headers: { get: (k) => (k.toLowerCase() === 'location' ? 'https://vercel.com/sso-api?url=x' : null) }, json: async () => ({}), text: async () => '' };
+    }
     if (u.pathname === '/report.html') return resp(fs.readFileSync(path.join(ROOT, 'report.html'), 'utf8'));
     const h = state.handlers[u.pathname];
     if (!h) return resp('not found', 404);

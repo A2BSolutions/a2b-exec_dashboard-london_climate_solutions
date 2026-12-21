@@ -388,23 +388,30 @@ module.exports = async (req, res) => {
     if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET) headers['x-vercel-protection-bypass'] = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
     const r0 = ranges()[0];
     const qs = `?client=${encodeURIComponent(q.client)}&start=${r0.start}&end=${r0.end}`;
-    const get = async (path) => { const r = await fetch(base + path, { headers }); return { status: r.status, body: await r.text() }; };
-    const protectedHint = (s) => (s === 401 || s === 403 ? ' · Vercel Deployment Protection is blocking it' : '');
+    // redirect: 'manual' so Vercel's login wall (a 302 to vercel.com/sso-api)
+    // shows as itself instead of as the 200 login page it lands on.
+    const get = async (path) => {
+      const r = await fetch(base + path, { headers, redirect: 'manual' });
+      return { status: r.status, location: r.headers.get('location') || '', body: r.status >= 300 && r.status < 400 ? '' : await r.text() };
+    };
+    const wall = ' · Vercel login wall (Deployment Protection) on ' + host + ': run this on the public production domain, or set VERCEL_AUTOMATION_BYPASS_SECRET';
+    let lastLoc = '';
+    const protectedHint = (s) => (s === 401 || s === 403 || (s >= 300 && s < 400 && /vercel\.com\/(sso|login)/.test(lastLoc)) ? wall : '');
 
     try {
-      const r = await get('/report.html');
+      const r = await get('/report.html'); lastLoc = r.location;
       add('report page served', r.status === 200 && r.body.includes('London Climate Solutions'), `HTTP ${r.status}${protectedHint(r.status)}`);
     } catch (e) { add('report page served', false, String((e && e.message) || e)); }
 
     try {
-      const r = await get('/api/lcs-ghl' + qs);
+      const r = await get('/api/lcs-ghl' + qs); lastLoc = r.location;
       let j = null; try { j = JSON.parse(r.body); } catch (_) { /* not JSON */ }
       add('CRM endpoint (lcs-ghl) serving', r.status === 200 && j && j.totals,
         `HTTP ${r.status}${protectedHint(r.status)}${j && j.error ? ' · ' + j.error : ''}${j && j.totals ? ` · revenue ${j.revenueConnected ? 'connected' : 'NOT CONNECTED'}` : ''}`);
-    } catch (e) { add('GHL endpoint (lcs-ghl) serving', false, String((e && e.message) || e)); }
+    } catch (e) { add('CRM endpoint (lcs-ghl) serving', false, String((e && e.message) || e)); }
 
     try {
-      const r = await get('/api/lcs-ads' + qs);
+      const r = await get('/api/lcs-ads' + qs); lastLoc = r.location;
       let ab = null; try { ab = JSON.parse(r.body); } catch (_) { /* not JSON */ }
       if (!ab || r.status !== 200) {
         add('ads endpoint (lcs-ads) serving', false, `HTTP ${r.status}${protectedHint(r.status)}`);
@@ -421,7 +428,7 @@ module.exports = async (req, res) => {
     } catch (e) { add('ads endpoint (lcs-ads) serving', false, String((e && e.message) || e)); }
 
     try {
-      const r = await get('/api/lcs-calls' + qs);
+      const r = await get('/api/lcs-calls' + qs); lastLoc = r.location;
       let cb = null; try { cb = JSON.parse(r.body); } catch (_) { /* not JSON */ }
       add('CRM calls live', !!(cb && cb.configured && !cb.error && typeof cb.total === 'number'),
         cb && typeof cb.total === 'number' ? `MTD ${cb.total} calls (${cb.outbound} out / ${cb.inbound} in)`

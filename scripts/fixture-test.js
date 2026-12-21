@@ -264,6 +264,11 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
     ok(warn.includes('Meta ads') && warn.includes('Google ads'), 'ads not connected = warning, not failure');
     ok(s.body.checks.some((c) => c.name === 'CRM calls live' && c.ok), 'calls endpoint live through the fixture');
     ok(s.body.checks.some((c) => c.name === 'report page served' && c.ok), 'report page served and names London Climate Solutions');
+    state.ssoWall = true;
+    const w = await run(app.sanity, { client: TOKEN });
+    const served = w.body.checks.find((c) => c.name === 'report page served');
+    ok(w.body.status === 'FAIL' && !served.ok && /login wall/.test(served.detail), 'behind Vercel\'s login wall: FAIL, and the detail names the wall (not "HTTP 200")');
+    state.ssoWall = false;
   }
 
   console.log('\nC · won rule "stage"');

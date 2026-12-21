@@ -9,7 +9,13 @@ invoice live. So: leads, channels, offers and the pipeline up to Qualified come
 from GHL; quotes, jobs won and revenue come from ServiceM8 jobs linked back to
 the GHL lead. Ad spend comes live from Meta and Google.
 
-Link format: `https://<deployment>/report.html?client=<CLIENT_TOKEN>`
+Link format: `https://lcs-executive-dashboard.vercel.app/report.html?client=<CLIENT_TOKEN>`
+
+Use that short production domain. The team domain
+(`lcs-executive-dashboard-a2-b-solutions.vercel.app`) and every deployment URL
+sit behind Vercel's login (Deployment Protection), so a client can't open
+them. Run the sanity check and point the uptime monitor at the short domain
+too; on a protected domain the serving checks fail and name the login wall.
 
 **Status (15 Dec 2026): GHL is live and mapped. ServiceM8 is built and tested
 on fixture data, waiting on `SERVICEM8_API_KEY`. Not handed over.** Until the
