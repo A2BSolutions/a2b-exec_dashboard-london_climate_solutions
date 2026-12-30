@@ -217,13 +217,31 @@ function buildLcs() {
 // ------------------------------------------------------------ fake fetch --
 const ghlCalls = [];
 const sm8Calls = [];
+const metaCalls = [];
+// Fake Meta campaign spend: a fixed daily spend per campaign from launch day
+// to today, so every preset gets its own figure. Names follow LCS's live
+// campaigns, so the page's offer mapping is exercised as it is in production.
+const META_CAMPAIGNS = [
+  { name: 'A2B | SW London | Offer 3 - Winter Booking Spring Slot | Leads | IF', daily: 21.5 },
+  { name: 'A2B | SW London | Offer 4 - Free First Annual Service | Leads | IF', daily: 8.25 },
+];
+function metaInsights(since, until) {
+  const lo = Math.max(Date.parse(since + 'T00:00:00Z'), Date.parse('2026-12-04T00:00:00Z'));
+  const hi = Math.min(Date.parse(until + 'T00:00:00Z'), todayStart);
+  const days = hi >= lo ? Math.round((hi - lo) / 86400000) + 1 : 0;
+  if (!days) return [];
+  return META_CAMPAIGNS.map((c) => {
+    const spend = Math.round(c.daily * days * 100) / 100;
+    return { campaign_name: c.name, spend: spend.toFixed(2), impressions: String(Math.round(spend * 60)), clicks: String(Math.round(spend * 1.1)) };
+  });
+}
 let FIX = buildFixture(process.env.FIXTURE_CARDS ? Number(process.env.FIXTURE_CARDS) : undefined);
 const LCS = buildLcs();
 function resp(body, status) {
   const st = status || 200;
   return { ok: st < 300, status: st, headers: { get: () => null }, json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) };
 }
-const state = { handlers: {}, duplicateAcrossPages: false, board: 'generic', extraStage: false, sm8Fail: false, sm8RejectFilter: false, ssoWall: false };
+const state = { handlers: {}, duplicateAcrossPages: false, board: 'generic', extraStage: false, sm8Fail: false, sm8RejectFilter: false, ssoWall: false, metaFail: false };
 const cardsNow = () => (state.board === 'lcs' ? LCS.cards : FIX);
 const pipesNow = () => {
   if (state.board !== 'lcs') return PIPES;
@@ -267,6 +285,15 @@ async function fakeFetch(url, opts) {
     const r = routes[u.pathname];
     return r ? resp(r()) : resp({ message: 'not in fixture' }, 404);
   }
+  if (u.host === 'graph.facebook.com') {
+    metaCalls.push(method + ' ' + u.pathname);
+    if (method !== 'GET') throw new Error('NON-GET REQUEST TO META: ' + method + ' ' + u.pathname);
+    if (!u.searchParams.get('access_token')) return resp({ error: { message: 'An access token is required' } }, 400);
+    if (state.metaFail) return resp({ error: { message: 'Error validating access token: Session has expired' } }, 400);
+    if (!/^\/v\d+\.\d+\/act_\d+\/insights$/.test(u.pathname)) return resp({ error: { message: 'not in fixture' } }, 404);
+    const tr = JSON.parse(u.searchParams.get('time_range') || '{}');
+    return resp({ data: metaInsights(tr.since, tr.until) });
+  }
   if (u.host === 'lcs.test') {
     // Vercel's login wall on a protected domain: a 302 to vercel.com/sso-api.
     if (state.ssoWall && !(opts && opts.headers && opts.headers['x-vercel-protection-bypass'])) {
@@ -283,6 +310,6 @@ async function fakeFetch(url, opts) {
 
 
 module.exports = {
-  buildFixture, fakeFetch, state, ghlCalls, sm8Calls, ukDay, PIPES, STAGE_MAP, TAG, LCS,
+  buildFixture, fakeFetch, state, ghlCalls, sm8Calls, metaCalls, metaInsights, ukDay, PIPES, STAGE_MAP, TAG, LCS,
   get FIX() { return FIX; },
 };

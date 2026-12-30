@@ -33,7 +33,7 @@ function ok(cond, msg) {
 }
 
 const fx = require('./fixture-ghl');
-const { ukDay, STAGE_MAP, ghlCalls, sm8Calls, state } = fx;
+const { ukDay, STAGE_MAP, ghlCalls, sm8Calls, metaCalls, state } = fx;
 const FIX = fx.FIX;
 const NOW = Date.now();
 global.fetch = fx.fakeFetch;
@@ -216,6 +216,43 @@ const RANGE_ALL = { client: TOKEN, start: '2026-12-04', end: TODAY };
     const s = await run(app.sanity, { client: TOKEN });
     ok(s.body.status === 'PASS', 'sanity PASS' + why(s));
     state.sm8RejectFilter = false;
+  }
+
+  console.log('\nI · Meta spend live, Google not connected (LCS today)');
+  {
+    process.env.META_ACCESS_TOKEN = 'fixture-meta-token';
+    process.env.META_AD_ACCOUNT_IDS = '1000001';
+    metaCalls.length = 0;
+    const app = load();
+    const a = (await run(app.ads, RANGE_ALL)).body;
+    const want = fx.metaInsights(RANGE_ALL.start, RANGE_ALL.end);
+    const wantSpend = Math.round(want.reduce((t, x) => t + parseFloat(x.spend), 0) * 100) / 100;
+    ok(a.metaConfigured && a.fb && a.fb.spend === wantSpend && !a.metaError, `Meta spend served: £${a.fb && a.fb.spend} == £${wantSpend} from the fake insights`);
+    ok(a.campaigns.length === 2 && a.campaigns.every((c) => c.platform === 'meta'), 'both Meta campaigns listed by name');
+    ok(!a.googleConfigured && a.google === null, 'Google stays not connected');
+    ok(metaCalls.length > 0 && metaCalls.every((c) => c.startsWith('GET ')), `every Meta request was GET (${metaCalls.length})`);
+    const p = (await run(app.ghl, RANGE_ALL)).body;
+    const poc = p.leads.paidByOfferChannel;
+    ok(Object.keys(p.leads.paidByOffer).every((o) => Object.values(poc[o] || {}).reduce((t, n) => t + n, 0) === p.leads.paidByOffer[o]),
+      'paid leads by offer and channel add up to paid leads by offer');
+    ok(p.leads.byChannel.Google > 0 && p.leads.byChannel.Meta > 0, `fixture has both: ${p.leads.byChannel.Meta} Meta and ${p.leads.byChannel.Google} Google leads`);
+    ok(p.revenueByServiceLine.every((x) => Object.values(x.byChannel).reduce((t, y) => t + y.won, 0) === x.completed), 'jobs won by offer and channel add up');
+    const s = await run(app.sanity, { client: TOKEN, strict: '1' });
+    const meta = s.body.checks.find((c) => c.name === 'Meta ads');
+    const goog = s.body.checks.find((c) => c.name === 'Google ads');
+    ok(s.body.status === 'PASS' && meta.ok && !meta.warn && /^live/.test(meta.detail), `sanity PASS, Meta ads live and not a warning ("${meta.detail}")` + why(s));
+    ok(goog.ok && goog.warn, 'Google ads still a warning, not a failure');
+    ok(['paid jobs won and revenue by channel == paid totals', 'paid leads by offer and channel add up', 'jobs won by offer and channel add up']
+      .every((n) => s.body.checks.filter((c) => c.name.endsWith(n)).length === 3 && s.body.checks.filter((c) => c.name.endsWith(n)).every((c) => c.ok)),
+      'new per-channel checks run for all three ranges and pass');
+    state.metaFail = true;
+    const app2 = load();
+    const f = await run(app2.sanity, { client: TOKEN, fresh: '1' });
+    const mf = f.body.checks.find((c) => c.name === 'Meta ads');
+    ok(f.body.status === 'FAIL' && !mf.ok && /expired/.test(mf.detail), `expired Meta token: sanity FAILS and says why ("${mf.detail}")`);
+    state.metaFail = false;
+    delete process.env.META_ACCESS_TOKEN;
+    delete process.env.META_AD_ACCOUNT_IDS;
   }
   delete process.env.SERVICEM8_API_KEY;
 

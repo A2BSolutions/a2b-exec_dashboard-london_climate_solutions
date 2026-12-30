@@ -8,6 +8,8 @@
  *                                          LCS's live board shape and the config as
  *                                          shipped: the live-data path, on invented records
  *   --fixture --no-sm8                     same, with ServiceM8 not connected
+ *   --fixture --meta                       same, with fake Meta spend live and Google
+ *                                          not connected (LCS's live set-up)
  *   --port 8787
  *
  * Client token for both modes: lcs-local1  →  http://localhost:8787/report.html?client=lcs-local1
@@ -36,6 +38,10 @@ if (FIXTURE) {
   process.env.GHL_LOCATION_ID = 'loc-fixture';
   fx.state.board = 'lcs';
   if (!args.includes('--no-sm8')) process.env.SERVICEM8_API_KEY = 'fixture-sm8-key';
+  if (args.includes('--meta')) {
+    process.env.META_ACCESS_TOKEN = 'fixture-meta-token';
+    process.env.META_AD_ACCOUNT_IDS = '1000001';
+  }
 }
 const handlers = {
   '/api/lcs-ghl': require('../api/lcs-ghl'),

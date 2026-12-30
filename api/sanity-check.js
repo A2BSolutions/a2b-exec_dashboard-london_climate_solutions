@@ -317,6 +317,25 @@ module.exports = async (req, res) => {
       const wbc = Object.values(p.wonByChannel || {});
       add(`${L}: wins by channel == jobs won`, sum(wbc, (x) => x.won) === p.totals.completedCount && near(sum(wbc, (x) => x.revenue), p.totals.completedRevenue),
         `${sum(wbc, (x) => x.won)} won`);
+      // The page's paid ratios count only the ad platforms whose spend is live,
+      // using these per-channel splits. They must add up, or a platform left out
+      // of cost per lead or return would take the wrong leads or jobs with it.
+      const wc = p.wonByChannel || {};
+      const paidWonCh = sum(CFG.PAID_CHANNELS, (c) => (wc[c] || {}).won || 0);
+      const paidRevCh = sum(CFG.PAID_CHANNELS, (c) => (wc[c] || {}).revenue || 0);
+      add(`${L}: paid jobs won and revenue by channel == paid totals`,
+        paidWonCh === p.totals.paidWon && near(paidRevCh, p.totals.paidRevenue),
+        `${paidWonCh} won, £${paidRevCh.toFixed(2)} from ${CFG.PAID_CHANNELS.join(' + ')} leads`);
+      const poc = p.leads.paidByOfferChannel || {};
+      const pocBad = Object.keys(p.leads.paidByOffer).filter((o) => sum(Object.values(poc[o] || {})) !== p.leads.paidByOffer[o]);
+      add(`${L}: paid leads by offer and channel add up`, pocBad.length === 0 && Object.keys(poc).length === Object.keys(p.leads.paidByOffer).length,
+        pocBad.length ? `off for: ${pocBad.join(', ')}` : `${Object.keys(poc).length} offers`);
+      const rslBad = (p.revenueByServiceLine || []).filter((x) => {
+        const ch = Object.values(x.byChannel || {});
+        return sum(ch, (y) => y.won) !== x.completed || !near(sum(ch, (y) => y.revenue), x.revenue);
+      });
+      add(`${L}: jobs won by offer and channel add up`, rslBad.length === 0,
+        rslBad.length ? `off for: ${rslBad.map((x) => x.serviceLine).join(', ')}` : `${(p.revenueByServiceLine || []).length} offer lines`);
       add(`${L}: recon (?recon=1) == totals`,
         p.recon.leads === p.totals.jobCount && p.recon.revenueJobs === p.totals.completedCount && near(p.recon.revenue, p.totals.completedRevenue),
         `${p.recon.leads} leads, ${p.recon.revenueJobs} won, £${p.recon.revenue}`);

@@ -420,9 +420,34 @@ function spendByPlatformOffer(ad,offers){
 }
 
 /* ===================== metrics + narrative ===================== */
+/* Ratio channels: the paid channels whose ad spend this page actually has.
+   Cost per lead, CPA and return divide that spend only by leads, jobs and
+   revenue from those same platforms. A paid channel whose ad API isn't
+   connected (Google today) still has leads in GHL but no spend here; counting
+   its leads would make cost per lead look cheaper, and its revenue would make
+   return look better, than they are. */
+function ratioChannels(g,ad){
+  return (g.paidChannels||['Meta','Google']).filter(function(c){return c==='Meta'?ad.metaLive:c==='Google'?ad.googleLive:false;});
+}
+function ratioLeadsByOffer(g,ad){
+  var rc=ratioChannels(g,ad), all=(g.paidChannels||['Meta','Google']).length===rc.length;
+  var lpo=g.leads.paidByOffer||{}, poc=g.leads.paidByOfferChannel;
+  if(all||!poc)return lpo;
+  var out={};
+  Object.keys(poc).forEach(function(o){var n=0;rc.forEach(function(c){n+=poc[o][c]||0;});if(n)out[o]=n;});
+  return out;
+}
 function metricsFrom(g,ad){
   var t=g.totals, pt=g.pipeline.total, spend=ad.any?ad.spend:null;
   var paidLeads=t.paidLeads||0, paidWon=t.paidWon||0, paidRevenue=t.paidRevenue||0;
+  var paidCh=g.paidChannels||['Meta','Google'], rc=ratioChannels(g,ad), partial=ad.any&&rc.length<paidCh.length;
+  var rLeads=paidLeads, rWon=paidWon, rRev=paidRevenue;
+  if(partial){
+    var bc=g.leads.byChannel||{}, wc=g.wonByChannel||{};
+    rLeads=0;rWon=0;rRev=0;
+    rc.forEach(function(c){rLeads+=bc[c]||0;var w=wc[c]||{};rWon+=w.won||0;rRev+=w.revenue||0;});
+    rRev=Math.round(rRev*100)/100;
+  }
   return {
     revenue:t.completedRevenue, won:t.completedCount, leads:t.jobCount, avgJob:t.avgJobValue,
     quotesOpen:t.quoteCount, quotesOpenValue:t.quotedValue,
@@ -431,9 +456,13 @@ function metricsFrom(g,ad){
     // Paid ratios use Meta + Google leads and jobs only: website enquiries and
     // referrals have no ad spend and would flatter cost per lead and CPA.
     paidLeads:paidLeads, paidWon:paidWon, paidRevenue:paidRevenue, spend:spend,
-    cpl:(spend!==null&&paidLeads>0)?spend/paidLeads:null,
-    costWon:(g.revenueConnected!==false&&spend!==null&&paidWon>0)?spend/paidWon:null,
-    roas:(g.revenueConnected!==false&&spend!==null&&spend>0)?paidRevenue/spend:null,
+    // What the ratios divide by: every paid channel, or only the live ones.
+    ratioLeads:rLeads, ratioWon:rWon, ratioRevenue:rRev, ratioPartial:partial,
+    ratioLabel:partial?rc.join(' + '):paidCh.join(' + '),
+    ratioOffLabel:partial?paidCh.filter(function(c){return rc.indexOf(c)<0;}).join(' + '):'',
+    cpl:(spend!==null&&rLeads>0)?spend/rLeads:null,
+    costWon:(g.revenueConnected!==false&&spend!==null&&rWon>0)?spend/rWon:null,
+    roas:(g.revenueConnected!==false&&spend!==null&&spend>0)?rRev/spend:null,
     revOn:g.revenueConnected!==false,
   };
 }
@@ -450,7 +479,7 @@ function deltaClause(cur,prev,noun,f){
 }
 function buildStory(C,P,ctx){
   var mode=rangeMode(ctx.rangeKey), headline='', body='';
-  var cplTxt=C.cpl!==null?' at '+gbp2(C.cpl)+' a paid lead':'';
+  var cplTxt=C.cpl!==null?' at '+gbp2(C.cpl)+' a '+(C.ratioPartial?C.ratioLabel:'paid')+' lead':'';
   var leadsTxt=C.leads?plural(C.leads,'lead')+' came in'+cplTxt+'.':'No leads came in.';
   var wonTxt=!C.revOn?'Revenue isn’t connected yet (ServiceM8)':C.won?'<b>'+gbp(C.revenue)+'</b> won across '+plural(C.won,'job'):'No jobs won yet';
   var quotes=!C.revOn?'':C.quotesOpen>0?' <b>'+plural(C.quotesOpen,'quote')+' worth '+gbp(C.quotesOpenValue)+'</b> '+(C.quotesOpen===1?'is':'are')+' waiting on a decision.':' No quotes are waiting on a decision.';
@@ -466,7 +495,7 @@ function buildStory(C,P,ctx){
     headline=ctx.monthName+', '+ctx.daysElapsed+' days in';
     body=wonTxt+' so far this month'+deltaClause(C.revenue,P&&P.revenue,'the same days last month',gbp)+'.'+projTxt+' '+leadsTxt+quotes;}
   else if(mode==='lastMonth'){headline=ctx.monthName+', final';body=ctx.monthName+' closed with '+(C.won?'<b>'+gbp(C.revenue)+'</b> won across '+plural(C.won,'job'):'no jobs won')+deltaClause(C.revenue,P&&P.revenue,ctx.prevMonthName,gbp)+'. '+leadsTxt+(C.leads?' '+C.closeRate.toFixed(1)+'% of them are won so far.':'')+(C.won?' Average won job '+gbp(C.avgJob)+'.':'');}
-  else if(mode==='ytd'||mode==='alltime'){headline=mode==='ytd'?ctx.year+', year to date':'Since launch';body=wonTxt+' from '+plural(C.leads,'lead')+(C.spend!==null?' and '+gbp(C.spend)+' of ad spend':'')+(C.roas!==null&&C.paidWon?', a <b>'+fmtX(C.roas)+'</b> return on paid leads':'')+'.'+(C.won?' Average won job '+gbp(C.avgJob)+'.':'')+quotes;}
+  else if(mode==='ytd'||mode==='alltime'){headline=mode==='ytd'?ctx.year+', year to date':'Since launch';body=wonTxt+' from '+plural(C.leads,'lead')+(C.spend!==null?' and '+gbp(C.spend)+' of ad spend':'')+(C.roas!==null&&C.ratioWon?', a <b>'+fmtX(C.roas)+'</b> return on '+(C.ratioPartial?C.ratioLabel:'paid')+' leads':'')+'.'+(C.won?' Average won job '+gbp(C.avgJob)+'.':'')+quotes;}
   else{headline='Selected period';body=wonTxt+'. '+leadsTxt+quotes;}
   // ServiceM8 missing: say so once, plainly, and report only what is live.
   if(!C.revOn&&!ctx.preLaunch)body=leadsTxt+' Quotes, jobs won and revenue come from ServiceM8, which isn’t connected yet, so they aren’t shown.';
@@ -570,6 +599,10 @@ function renderReport(M){
   var C=M.C,P=M.P,s=M.story,g=M.g,pt=g.pipeline.total,hy=g.hygiene||{},v=g.velocity||{sampleSizes:{}};
   var offers=g.offers||[], noAds=!M.ad.any, ad=M.ad;
   var cpl=C.cpl, costWon=C.costWon;
+  // RL names whose leads the ratios use: "paid" when every ad platform is
+  // live, else the live ones ("Meta"), with the missing one named beside it.
+  var RL=C.ratioPartial?C.ratioLabel:'paid', RLC=C.ratioPartial?C.ratioLabel:'Meta + Google';
+  var offTxt=C.ratioPartial?C.ratioOffLabel+' not connected':'';
   function pc(a,b){return b>0?(a/b*100):null;}
   function pcTxt(a,b){var p=pc(a,b);return p===null?'—':p.toFixed(0)+'%';}
 
@@ -579,7 +612,7 @@ function renderReport(M){
     {k:'Jobs won',v:C.revOn?fmtInt(C.won):'—',d:C.revOn?delHtml(C.won,P&&P.won):revOffChip()},
     {k:'Quoted & waiting',v:C.revOn?gbp(C.quotesOpenValue):'—',d:C.revOn?'<span class="flat">'+plural(C.quotesOpen,'quote')+' out</span>':revOffChip()},
     {k:'Leads in',v:fmtInt(C.leads),d:P?delHtml(C.leads,P.leads):(C.leads&&C.revOn?'<span class="'+rateClassFor(C.closeRate,M.ctx.nDays)+'">'+C.closeRate.toFixed(1)+'% won so far</span>':'<span class="flat">'+(C.leads?fmtInt(C.paidLeads)+' from Meta + Google':'none in this period')+'</span>')},
-    {k:'Return on ad spend',v:dash(C.roas,fmtX),d:!C.revOn?revOffChip():noAds?'<span class="flat">ad spend not connected</span>':(P&&P.roas!==null&&C.roas!==null?delHtml(C.roas,P.roas,fmtX):'<span class="flat">paid-lead revenue ÷ spend</span>')},
+    {k:'Return on ad spend',v:dash(C.roas,fmtX),d:!C.revOn?revOffChip():noAds?'<span class="flat">ad spend not connected</span>':(P&&P.roas!==null&&C.roas!==null?delHtml(C.roas,P.roas,fmtX):'<span class="flat">'+(C.ratioPartial?RLC+'-lead revenue ÷ '+RLC+' spend':'paid-lead revenue ÷ spend')+'</span>')},
   ];
 
   /* ---- 2.0 actions ---- */
@@ -657,9 +690,9 @@ function renderReport(M){
     var spendCell=isPaid?(show?gbp(paid.spend):'—'):'<span class="muted">no ad spend</span>';
     return '<tr><td>'+dot(CH_COLORS[k]||'#8A8F98')+esc(k)+(isPaid?chip(live,k):'')+'</td><td>'+spendCell+'</td><td class="num-strong">'+fmtInt(n)+'</td><td>'+(show&&n>0?gbp2(paid.spend/n):'—')+'</td><td>'+(show?fmtInt(paid.impr):'—')+'</td><td>'+(show?fmtInt(paid.clicks):'—')+'</td></tr>';
   }).join('');
-  chRows+='<tr class="total"><td>Paid · Meta + Google</td><td>'+dash(C.spend,gbp)+'</td><td>'+fmtInt(C.paidLeads)+'</td><td>'+dash(cpl,gbp2)+'</td><td>'+(noAds?'—':fmtInt(ad.impr))+'</td><td>'+(noAds?'—':fmtInt(ad.clicks))+'</td></tr>'
+  chRows+='<tr class="total"><td>Paid · Meta + Google</td><td>'+dash(C.spend,gbp)+'</td><td>'+fmtInt(C.paidLeads)+'</td><td>'+dash(cpl,gbp2)+(C.ratioPartial&&cpl!==null?'<span class="muted"> · '+esc(RLC)+' only</span>':'')+'</td><td>'+(noAds?'—':fmtInt(ad.impr))+'</td><td>'+(noAds?'—':fmtInt(ad.clicks))+'</td></tr>'
     +'<tr class="total"><td>All channels</td><td>'+dash(C.spend,gbp)+'</td><td>'+fmtInt(C.leads)+'</td><td class="muted">—</td><td></td><td></td></tr>';
-  var lpo=g.leads.paidByOffer||{}, offerNames=offers.map(function(o){return o.name;});
+  var lpo=ratioLeadsByOffer(g,ad), offerNames=offers.map(function(o){return o.name;});
   var showM=ad.metaLive||M.demo, showG=ad.googleLive||M.demo;
   var poRows=offers.filter(function(o){return (spPO.meta[o.name]||0)+(spPO.google[o.name]||0)>0.5||lpo[o.name];}).map(function(o){var mv=spPO.meta[o.name]||0,gv=spPO.google[o.name]||0;
     return '<tr><td>'+dot(offerColor(o.name))+esc(o.name)+'</td><td>'+(showM?gbp(mv):'—')+'</td><td>'+(showG?gbp(gv):'—')+'</td><td class="num-strong">'+gbp(mv+gv)+'</td><td>'+fmtInt(lpo[o.name]||0)+'</td><td>'+((lpo[o.name]||0)>0&&(mv+gv)>0.5?gbp2((mv+gv)/lpo[o.name]):'—')+'</td></tr>';}).join('');
@@ -667,16 +700,19 @@ function renderReport(M){
     poRows+='<tr><td>'+dot(offerColor(k))+esc(k)+'</td><td>—</td><td>—</td><td>—</td><td>'+fmtInt(lpo[k])+'</td><td>—</td></tr>';});
   var unM=spPO.meta._unatt||0, unG=spPO.google._unatt||0;
   if(unM+unG>0.5)poRows+='<tr><td>'+dot('#8A8F98')+'Unattributed</td><td>'+gbp(unM)+'</td><td>'+gbp(unG)+'</td><td>'+gbp(unM+unG)+'</td><td>—</td><td>—</td></tr>';
-  poRows+='<tr class="total"><td>Total</td><td>'+(showM?gbp(spPO.meta._total):'—')+'</td><td>'+(showG?gbp(spPO.google._total):'—')+'</td><td>'+gbp(spPO.meta._total+spPO.google._total)+'</td><td>'+fmtInt(C.paidLeads)+'</td><td>'+dash(cpl,gbp2)+'</td></tr>';
+  poRows+='<tr class="total"><td>Total</td><td>'+(showM?gbp(spPO.meta._total):'—')+'</td><td>'+(showG?gbp(spPO.google._total):'—')+'</td><td>'+gbp(spPO.meta._total+spPO.google._total)+'</td><td>'+fmtInt(C.ratioLeads)+'</td><td>'+dash(cpl,gbp2)+'</td></tr>';
 
   /* ---- 5.5 CPA by offer ---- */
-  var wonBy={},revBy={};(g.revenueByServiceLine||[]).forEach(function(r){wonBy[r.serviceLine]=r.completed;revBy[r.serviceLine]=r.revenue;});
+  var offCh=C.ratioPartial?C.ratioOffLabel.split(' + '):[];
+  var wonBy={},revBy={};(g.revenueByServiceLine||[]).forEach(function(r){var w=r.completed,rv=r.revenue;
+    offCh.forEach(function(c){var x=(r.byChannel||{})[c];if(x){w-=x.won;rv-=x.revenue;}});
+    wonBy[r.serviceLine]=w;revBy[r.serviceLine]=Math.round(rv*100)/100;});
   var cpaNames=offerNames.concat([WEBSITE_LINE,MULTIPLE,UNCAT]);
   var cpaRows=cpaNames.map(function(n){var sp=(spPO.meta[n]||0)+(spPO.google[n]||0),w=wonBy[n]||0,rv=revBy[n]||0,attributable=spPO.meta[n]!==undefined;
       if(!(sp>0.5)&&!w)return '';
       return '<tr><td>'+dot(offerColor(n))+esc(n)+'</td><td>'+(attributable?gbp(sp):'<span class="muted">no spend</span>')+'</td><td>'+w+'</td><td class="num-strong">'+(attributable&&w>0&&sp>0.5?gbp(sp/w):'—')+'</td><td>'+gbp(rv)+'</td><td>'+(attributable&&sp>0.5?fmtX(rv/sp):'—')+'</td></tr>';}).join('');
   var totSpend=noAds?0:ad.spend, blended=costWon;
-  cpaRows+='<tr class="total"><td>Paid · blended</td><td>'+dash(C.spend,gbp)+'</td><td>'+C.paidWon+'</td><td>'+dash(blended,gbp)+'</td><td>'+gbp(C.paidRevenue)+'</td><td>'+dash(C.roas,fmtX)+'</td></tr>';
+  cpaRows+='<tr class="total"><td>Paid · blended'+(C.ratioPartial?' · '+esc(RLC)+' only':'')+'</td><td>'+dash(C.spend,gbp)+'</td><td>'+C.ratioWon+'</td><td>'+dash(blended,gbp)+'</td><td>'+gbp(C.ratioRevenue)+'</td><td>'+dash(C.roas,fmtX)+'</td></tr>';
 
   /* ---- 6.0 speed ---- */
   var ss=v.sampleSizes||{};
@@ -761,11 +797,11 @@ function renderReport(M){
   +'<section><div class="sec-head"><span class="sec-num">4.0</span><h2 class="sec-title">Lead to revenue pipeline</h2><span class="src sm8">'+(REV_SM8?'GHL · ServiceM8':'GHL')+'</span></div>'
    +'<div class="bridge">'
     +'<div class="bstep first"><div class="k">Ad spend</div><div class="v">'+dash(C.spend,gbp)+'</div><div class="s">'+(noAds?'not connected':(M.demo?'Meta + Google':liveNames.join(' + ')))+'</div><span class="arrow">▸</span></div>'
-    +'<div class="bstep"><div class="k">Leads in</div><div class="v">'+fmtInt(C.leads)+'</div><div class="s">'+(cpl!==null?gbp2(cpl)+' per paid lead':fmtInt(C.paidLeads)+' from Meta + Google')+'</div><span class="arrow">▸</span></div>'
+    +'<div class="bstep"><div class="k">Leads in</div><div class="v">'+fmtInt(C.leads)+'</div><div class="s">'+(cpl!==null?gbp2(cpl)+' per '+esc(RL)+' lead':fmtInt(C.paidLeads)+' from Meta + Google')+'</div><span class="arrow">▸</span></div>'
     +'<div class="bstep"><div class="k">Qualified</div><div class="v">'+fmtInt(C.reachedSurvey)+'</div><div class="s">'+pcTxt(C.reachedSurvey,C.leads)+' of leads</div><span class="arrow">▸</span></div>'
     +'<div class="bstep"><div class="k">Reached quote</div><div class="v">'+(C.revOn?fmtInt(C.reachedQuote):'—')+'</div><div class="s">'+(C.revOn?pcTxt(C.reachedQuote,C.leads)+' of leads':'ServiceM8 not connected')+'</div><span class="arrow">▸</span></div>'
     +'<div class="bstep"><div class="k">Jobs won</div><div class="v">'+(C.revOn?fmtInt(C.won):'—')+'</div><div class="s">'+(!C.revOn?'ServiceM8 not connected':costWon!==null?gbp2(costWon)+' per paid job':'won this period')+'</div><span class="arrow">▸</span></div>'
-    +'<div class="bstep last"><div class="k">Revenue won</div><div class="v">'+(C.revOn?gbp(C.revenue):'—')+'</div><div class="s">'+(!C.revOn?'ServiceM8 not connected':C.roas!==null?fmtX(C.roas)+' return on paid':'avg '+(C.won?gbp(C.avgJob):'—'))+'</div></div></div>'
+    +'<div class="bstep last"><div class="k">Revenue won</div><div class="v">'+(C.revOn?gbp(C.revenue):'—')+'</div><div class="s">'+(!C.revOn?'ServiceM8 not connected':C.roas!==null?fmtX(C.roas)+' return on '+esc(RL):'avg '+(C.won?gbp(C.avgJob):'—'))+'</div></div></div>'
    +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Leads</th><th>New</th><th>Contacted</th><th>Qualified</th><th>Quoted</th><th>Won</th><th>Lost</th><th>Close rate</th></tr></thead><tbody>'+pr+ptRow+'</tbody></table></div>'
    +convHtml
    +'<div class="legend"><span><b>The table</b> follows this period’s leads (cards created in the period) and shows where each one sits on the board today.</span><span><b>Close rate</b> = won ÷ leads, same leads · <span class="rate-good">15%+</span> <span class="rate-warn">5–15%</span> <span class="rate-bad">under 5%</span>. Recent leads haven’t had time to close, so short periods read low; under 28 days the rate isn’t coloured.</span>'
@@ -780,16 +816,16 @@ function renderReport(M){
    +'<div class="mkt-kpis">'
     +'<div class="kpi"><div class="k">Spend</div><div class="v">'+dash(C.spend,gbp)+'</div><div class="d">'+(noAds?'<span class="flat">not connected</span>':delHtml(C.spend,P&&P.spend,gbp))+'</div></div>'
     +'<div class="kpi"><div class="k">Paid leads</div><div class="v">'+fmtInt(C.paidLeads)+'</div><div class="d">'+(P?delHtml(C.paidLeads,P.paidLeads):'<span class="flat">Meta + Google · '+fmtInt(C.leads)+' leads in all</span>')+'</div></div>'
-    +'<div class="kpi"><div class="k">Cost per paid lead</div><div class="v">'+dash(cpl,gbp2)+'</div><div class="d flat">spend ÷ Meta + Google leads</div></div>'
-    +'<div class="kpi"><div class="k">Cost per paid job</div><div class="v">'+dash(costWon,gbp2)+'</div><div class="d flat">'+(C.revOn?'spend ÷ jobs won from paid leads':'needs ServiceM8')+'</div></div>'
-    +'<div class="kpi"><div class="k">Return on ad spend</div><div class="v">'+dash(C.roas,fmtX)+'</div><div class="d flat">'+(C.revOn?'paid-lead revenue ÷ spend':'needs ServiceM8')+'</div></div></div>'
+    +'<div class="kpi"><div class="k">Cost per paid lead</div><div class="v">'+dash(cpl,gbp2)+'</div><div class="d flat">'+(C.ratioPartial?esc(RLC)+' spend ÷ '+esc(RLC)+' leads · '+esc(offTxt):'spend ÷ Meta + Google leads')+'</div></div>'
+    +'<div class="kpi"><div class="k">Cost per paid job</div><div class="v">'+dash(costWon,gbp2)+'</div><div class="d flat">'+(C.revOn?(C.ratioPartial?esc(RLC)+' spend ÷ jobs won from '+esc(RLC)+' leads':'spend ÷ jobs won from paid leads'):'needs ServiceM8')+'</div></div>'
+    +'<div class="kpi"><div class="k">Return on ad spend</div><div class="v">'+dash(C.roas,fmtX)+'</div><div class="d flat">'+(C.revOn?(C.ratioPartial?esc(RLC)+'-lead revenue ÷ '+esc(RLC)+' spend':'paid-lead revenue ÷ spend'):'needs ServiceM8')+'</div></div></div>'
    +'<div class="tablewrap"><table><thead><tr><th>Lead channel</th><th>Spend</th><th>Leads</th><th>Cost / lead</th><th>Impressions</th><th>Clicks</th></tr></thead><tbody>'+chRows+'</tbody></table></div>'
    +(!ad.metaLive&&!M.demo?'<div class="legend"><span><b>Meta isn’t connected yet.</b> A2B is waiting on access to LCS’s Meta ad account. Meta leads still count above (they come from GHL); Meta spend fills in once access lands. No figure is estimated meanwhile.</span></div>':'')
    +(noAds
      ?'<div class="legend"><span><b>No ad spend is connected on this deployment yet.</b> Leads by channel are live from GHL. Spend, cost per lead and return fill in once the platform keys are added.</span></div>'
      :'<h3 class="subhead">Spend by offer · per platform</h3>'
       +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>'+dot(CH_COLORS.Meta)+'Meta Ads</th><th>'+dot(CH_COLORS.Google)+'Google Ads</th><th>Total</th><th>Paid leads</th><th>Cost / lead</th></tr></thead><tbody>'+poRows+'</tbody></table></div>'
-      +'<div class="legend"><span>Campaigns are named after the offer (e.g. “offer 1 - multi-room air con”), so spend maps straight to its offer. A campaign whose name doesn’t say its offer stays <b>Unattributed</b>: in the totals, never split by guesswork. Column totals match each platform’s spend above.</span></div>')
+      +'<div class="legend"><span>Campaigns are named after the offer (e.g. “offer 1 - multi-room air con”), so spend maps straight to its offer. A campaign whose name doesn’t say its offer stays <b>Unattributed</b>: in the totals, never split by guesswork. Column totals match each platform’s spend above.'+(C.ratioPartial?' <b>'+esc(offTxt)+':</b> its '+plural(C.paidLeads-C.ratioLeads,'lead')+' stay out of this table and out of cost per lead until its spend is connected, so the ratio isn’t flattered.':'')+'</span></div>')
    +'<div class="legend"><span><b>Lead channel</b> comes from the lead source on the card, else the contact’s tags (“google lead” and so on). <b>Website</b> and <b>Referral</b> leads have no ad spend, so cost per lead uses Meta + Google leads only.</span></div></section>'
 
   +'<section><div class="sec-head"><span class="sec-num">5.5</span><h2 class="sec-title">Cost per job (CPA)</h2><span class="src sm8">'+(REV_SM8?'ServiceM8 × GHL × Ads':'GHL × Ads')+'</span><span class="sec-note">attributed ad spend ÷ jobs won</span></div>'
@@ -799,8 +835,8 @@ function renderReport(M){
      ?'<div class="legend"><span>Cost per job needs ad spend, which isn’t connected on this deployment yet. Jobs won and revenue won by offer are in 3.0.</span></div>'
      :'<div class="money-grid"><div class="card"><h3>CPA by offer</h3>'
       +'<div class="tablewrap"><table><thead><tr><th>Offer</th><th>Spend</th><th>Won</th><th>CPA</th><th>Revenue</th><th>Return</th></tr></thead><tbody>'+cpaRows+'</tbody></table></div></div>'
-      +'<div class="split"><div class="box"><div class="k">Blended cost per paid job</div><div class="v">'+dash(blended,gbp)+'</div><div class="s">ad spend ÷ '+plural(C.paidWon,'job')+' won from Meta + Google leads</div></div>'
-      +'<div class="box"><div class="k">All-in cost per paid job</div><div class="v">'+(M.agencyFee!==null&&C.paidWon>0?gbp((totSpend+M.agencyFee)/C.paidWon):'—')+'</div><div class="s">'+(M.agencyFee===null?'A2B retainer not set in the report yet, so this stays blank rather than guess.':'(ads '+gbp(totSpend)+' + agency fee '+gbp(M.agencyFee)+') ÷ '+plural(C.paidWon,'job')+' · fee pro-rated from '+gbp(AGENCY_FEE_MONTHLY)+'/month')+'</div></div>'
+      +'<div class="split"><div class="box"><div class="k">Blended cost per paid job</div><div class="v">'+dash(blended,gbp)+'</div><div class="s">'+(C.ratioPartial?esc(RLC)+' spend':'ad spend')+' ÷ '+plural(C.ratioWon,'job')+' won from '+esc(RLC)+' leads</div></div>'
+      +'<div class="box"><div class="k">All-in cost per paid job</div><div class="v">'+(M.agencyFee!==null&&C.ratioWon>0?gbp((totSpend+M.agencyFee)/C.ratioWon):'—')+'</div><div class="s">'+(M.agencyFee===null?'A2B retainer not set in the report yet, so this stays blank rather than guess.':'(ads '+gbp(totSpend)+' + agency fee '+gbp(M.agencyFee)+') ÷ '+plural(C.ratioWon,'job')+' · fee pro-rated from '+gbp(AGENCY_FEE_MONTHLY)+'/month')+'</div></div>'
       +((unM+unG)>0.5?'<div class="box"><div class="k">Unattributed spend</div><div class="v">'+gbp(unM+unG)+'</div><div class="s">campaigns with no clear offer · in blended, not per offer</div></div>':'')
       +'<div class="box" style="background:var(--warn-bg);border-color:var(--warn)"><div class="k" style="color:var(--warn)">How to read this</div><div class="s" style="margin-top:5px">A job is won in the period it’s won, but the ad that found it may have run weeks earlier. Website enquiries and referrals have no ad spend, so they stay out of these ratios. With a few £10k+ jobs, one win swings CPA a lot: <b>per-offer CPA is directional</b>; blended is the hard number.</div></div></div></div>')
    +'</section>'
@@ -852,7 +888,7 @@ function renderReport(M){
       +'<p><b>Two dates.</b> Leads count on the day the GHL card was created. Revenue and jobs won count on the ServiceM8 '+(REV_BASIS==='completed'?'completion':'work order')+' date. All days are UK days.</p>'
      :'<p><b>Revenue won</b> = the GHL value of every card '+ruleTxt+', in the period it was won. It’s the agreed job price, not cash received.</p>'
       +'<p><b>Two dates.</b> Leads count on the day the card was created. Revenue and jobs won count on the day the card was '+(statusRule?'marked Won':'moved into a won stage')+'. All days are UK days.</p>')
-   +'<p><b>Paid ratios.</b> Cost per lead, cost per job and return on ad spend use Meta and Google leads and jobs only. Website enquiries and referrals have no ad spend, so they count in leads and revenue but stay out of those ratios.</p>'
+   +'<p><b>Paid ratios.</b> Cost per lead, cost per job and return on ad spend use Meta and Google leads and jobs only. Website enquiries and referrals have no ad spend, so they count in leads and revenue but stay out of those ratios. When one ad platform’s spend isn’t connected yet, its leads and jobs stay out of the ratios too, until it is: dividing one platform’s spend by both platforms’ leads would make cost per lead look cheaper than it is.</p>'
    +'<p><b>Since launch.</b> A2B’s funnels went live on '+LAUNCH_TEXT+'. Periods before that show LCS’s older GHL cards as they are, not as A2B leads. A period only gets a comparison once the one before it ran wholly after launch. Changes are shown in pounds and counts, not percentages.</p>'
    +'<p><b>Close rate</b> = won ÷ leads for the same leads. <b>Return</b> = revenue won from paid leads ÷ ad spend, same period.</p>'
    +'<p><b>Every write-up above is generated from the selected date range</b>. The framing changes for a week, a month in progress, a finished month or the time since launch.</p>'

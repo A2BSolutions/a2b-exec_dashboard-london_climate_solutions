@@ -154,6 +154,13 @@ ad spend use Meta + Google leads and jobs only.** Website "Contact Us"
 enquiries and referrals have no ad spend, so they count in leads and revenue
 but stay out of those ratios.
 
+**A platform whose spend isn't connected stays out of the ratios too.** With
+Meta live and Google not, cost per lead is Meta spend ÷ Meta leads, and cost
+per job and return use jobs won from Meta leads only. Google leads still count
+in leads and the channel table. Dividing Meta's spend by Meta + Google leads
+would make cost per lead look cheaper than it is (on 30 Dec: £11.67 instead of
+the true £13.36). The page names the missing platform beside each ratio.
+
 ### Test cards
 
 Left out by ID (`TEST_OPPORTUNITY_IDS`): `aXFl3B8pNUKlYF8kRGHH`,
@@ -185,7 +192,7 @@ GHL_PIT                      read-only Private Integration Token (Sensitive)
 GHL_LOCATION_ID              LCS sub-account id
 CLIENT_TOKENS                lcs-<6 hex>
 SERVICEM8_API_KEY            LCS's ServiceM8 API key (Sensitive). Missing = revenue NOT CONNECTED
-META_ACCESS_TOKEN            + META_AD_ACCOUNT_IDS   (account 1464289855725956 set 21 Dec; token: System User with ads_read)
+META_ACCESS_TOKEN            + META_AD_ACCOUNT_IDS   (account 1464289855725956; token added 30 Dec: System User with ads_read). LIVE since 30 Dec
 GOOGLE_ADS_DEVELOPER_TOKEN / _CLIENT_ID / _CLIENT_SECRET /
 GOOGLE_ADS_REFRESH_TOKEN / _LOGIN_CUSTOMER_ID / _CUSTOMER_ID / _API_VERSION
 ```
@@ -196,10 +203,11 @@ commits or chat.
 ## Checks
 
 ```
-npm test                  offline: fake GHL + ServiceM8, linking, edge cases, auditor (8 scenarios)
-npm run render-check      headless: every preset + custom range; demo, fixture, fixture without ServiceM8
+npm test                  offline: fake GHL + ServiceM8 + Meta, linking, edge cases, auditor (9 scenarios)
+npm run render-check      headless: every preset + custom range; demo, fixture, fixture without ServiceM8,
+                          fixture with Meta live and Google not (cost per lead = Meta spend ÷ Meta leads)
 npm run preview           local page in demo mode (banner must show)
-npm run preview:fixture   local page on the fake GHL + ServiceM8 (add -- --no-sm8 for not connected)
+npm run preview:fixture   local page on the fake GHL + ServiceM8 (add -- --no-sm8 for not connected, -- --meta for Meta live)
 ```
 
 Live: `/api/sanity-check?client=<token>` (`&strict=1` returns 503 on failure,
